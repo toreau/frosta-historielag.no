@@ -52,13 +52,13 @@ const articles = await getPagesInSection("historie");
     </div>
   </section>
 
-  <section class="border-y border-rule bg-paper-sunk" aria-labelledby="tidslinje">
+  <section class="bg-paper-sunk" aria-labelledby="tidslinje">
     <div class="wrap section">
       <SectionHead id="tidslinje" title="Tidslinje" href={routes.timeline()} linkText="Hele tidslinjen" />
       <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {
           teaser.map((entry) => (
-            <li class="border-t-2 border-rust pt-3">
+            <li>
               <p class="font-serif text-2xl text-rust tabular-nums">{entry.data.label ?? yearLabel(entry.data.year, entry.data.approx)}</p>
               <p class="mt-1 font-medium">
                 <a class="link" href={`${routes.timeline()}#${entry.id}`}>{entry.data.title}</a>
@@ -75,7 +75,7 @@ const articles = await getPagesInSection("historie");
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {
         articles.map((article) => (
-          <li class="card border-t border-rule pt-4">
+          <li class="card">
             {article.data.date && <p class="meta">{article.data.date}</p>}
             <h3 class="mt-1 text-h3">
               <a href={routes.article(article.id)}>{article.data.title}</a>

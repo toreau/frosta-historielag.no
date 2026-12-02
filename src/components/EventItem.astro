@@ -20,7 +20,7 @@ const when = [`${formatWeekday(date)} ${formatDate(date)}`, endDate && `– ${fo
   .join(" ");
 ---
 
-<li class="card flex gap-5 border-t border-rule py-5" data-event-end={endDate ?? date}>
+<li class="card flex gap-5 py-4" data-event-end={endDate ?? date}>
   <DateLeaf date={date} />
   <div class="min-w-0">
     <Heading class="text-h3"><a href={routes.event(event.id)}>{title}</a></Heading>

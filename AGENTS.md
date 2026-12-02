@@ -27,8 +27,9 @@ Node 24 LTS (`.nvmrc`; CI, Docker and Cloudflare Pages read it). TypeScript stay
   `RESERVED_SLUGS`. Pages and tests build links through it. All routes end with `/`.
 - **Zero framework JS.** No Alpine. Mobile menu = native Popover API; photo «lightbox» = a page per photo with
   cross-document view transitions (`@view-transition` + typed `attr()` on `[data-vt]`, no inline styles). Small
-  bundled scripts only: search (`src/pages/sok.astro` + `src/lib/search.ts`), the upcoming-events date correction
-  (`src/scripts/events-today.ts`), the membership thank-you banner.
+  bundled scripts only: search (`src/pages/sok.astro` + `src/lib/search.ts`; every heading with an `id` inside
+  `data-pagefind-body` becomes its own hit linking to `#id`, so timeline entries carry their id on the `<h3>`), the
+  upcoming-events date correction (`src/scripts/events-today.ts`), the membership thank-you banner.
 - **CSP:** Astro `security.csp` emits a hash-based `<meta>` CSP on every page (`astro.config.mjs`): no
   `unsafe-inline`/`unsafe-eval`; `'wasm-unsafe-eval'` for Pagefind; `frame-src` youtube-nocookie; `form-action`
   FormSubmit. Never use `is:inline`, `style=""`, `define:vars` or inline event handlers — they are not hashed and get
@@ -69,6 +70,9 @@ feature boxes), `.print` (photo on a paper mat), `.card` (whole card clickable v
 `.btn-ghost`, `.link`, `.more`, `.tile` (front-page entrances), `.stat-value`/`.stat-label` (big figures), `.shelf`
 (book covers on a board), `.offer` (orderable offer). The logo is a traced SVG used as a CSS mask (`.logo-mark`), so it
 takes the text colour.
+
+**No decorative rules.** Separate with space, size and colour (bands, `bg-paper-sunk` panels), not lines over headings,
+cards or list items; thin rules are kept only between table rows and in the mobile menu.
 
 **Dark bands** (`.band-night` forest, `.band-soot` darkroom, `.band-brick`) give the pages their contrast rhythm. A
 band sets `color-scheme: dark`, so every `light-dark()` token inside resolves to its dark value and components adapt

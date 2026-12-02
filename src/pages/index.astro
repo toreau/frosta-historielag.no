@@ -101,7 +101,7 @@ const stats = [
     <ul class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
       {
         stats.map((stat) => (
-          <li class="border-t-[3px] border-ink pt-4">
+          <li>
             <a href={stat.href} class="group block no-underline">
               <span class="stat-value">{stat.value}</span>
               <span class="stat-label group-hover:text-rust">{stat.label}</span>
@@ -172,7 +172,7 @@ const stats = [
             </ul>
           ) : null
         }
-        <p id="ingen-arrangementer" hidden={upcoming.length > 0} class="mt-3 border-t border-rule pt-4 text-ink-soft">
+        <p id="ingen-arrangementer" hidden={upcoming.length > 0} class="mt-3 text-ink-soft">
           Ingen kommende arrangementer akkurat nå. <a class="link" href={routes.events()}>Se tidligere arrangementer</a>.
         </p>
       </div>
@@ -233,10 +233,10 @@ const stats = [
     <SectionHead id="historien" title="Frosta gjennom tidene" href={routes.history()} linkText="Til historiesidene" />
     <div class="grid gap-12 lg:grid-cols-2 lg:gap-16">
       <div>
-        <ol class="grid grid-cols-[auto_minmax(0,1fr)] border-b border-rule">
+        <ol class="grid grid-cols-[auto_minmax(0,1fr)] gap-y-6">
           {
             milestones.map((m) => (
-              <li class="col-span-2 grid grid-cols-subgrid items-baseline gap-x-6 border-t border-rule py-4">
+              <li class="col-span-2 grid grid-cols-subgrid items-baseline gap-x-6">
                 <p class="font-serif text-4xl leading-none font-medium whitespace-nowrap text-rust tabular-nums sm:text-5xl">
                   {m.data.label ?? yearLabel(m.data.year, m.data.approx)}
                 </p>

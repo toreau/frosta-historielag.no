@@ -20,7 +20,7 @@ const groups = [
 ] as const;
 ---
 
-<nav aria-label="Filtrer bildearkivet" class="grid gap-5 border-y border-rule py-5">
+<nav aria-label="Filtrer bildearkivet" class="grid gap-5 bg-paper-sunk p-5">
   <p>
     <a href={routes.photos()} class:list={["link font-semibold", !active && "text-rust"]} aria-current={!active ? "page" : undefined}>
       Alle bilder <span class="meta">({total})</span>

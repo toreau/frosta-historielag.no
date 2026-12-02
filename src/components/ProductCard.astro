@@ -14,7 +14,7 @@ const hasBody = Boolean(product.body?.trim());
 const { Content } = await render(product);
 ---
 
-<li id={`produkt-${product.id}`} class="flex scroll-mt-24 flex-col border-t border-rule pt-5">
+<li id={`produkt-${product.id}`} class="flex scroll-mt-24 flex-col">
   {
     image && (
       // Fixed-height box: reserves the space before the (lazy) image loads, so

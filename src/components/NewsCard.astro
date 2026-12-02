@@ -13,7 +13,7 @@ const { item, headingLevel: Heading = "h3", showImage = true } = Astro.props;
 const { title, date, ingress, image, imageAlt } = item.data;
 ---
 
-<article class="card grid gap-4 border-t border-rule pt-5 sm:grid-cols-[1fr_auto]">
+<article class="card grid gap-4 sm:grid-cols-[1fr_auto]">
   <div>
     <p class="meta"><time datetime={date}>{formatDate(date)}</time></p>
     <Heading class="mt-2 text-h3"><a href={routes.newsItem(item.id)}>{title}</a></Heading>

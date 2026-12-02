@@ -34,7 +34,7 @@ const others = places.filter((p) => !onMap.includes(p));
       <ol class="grid gap-6">
         {
           onMap.map((place, i) => (
-            <li id={`sted-${place.id}`} class="card flex scroll-mt-6 gap-4 border-t border-rule pt-4">
+            <li id={`sted-${place.id}`} class="card flex scroll-mt-6 gap-4">
               <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rust font-sans text-sm font-bold text-paper-raised" aria-hidden="true">
                 {i + 1}
               </span>
