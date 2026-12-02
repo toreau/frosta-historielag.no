@@ -4,6 +4,9 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Manual runs, e.g. when GitHub drops a push event during an outage.
+  # The builder, image scan and dispatch still only run on main.
+  workflow_dispatch:
 
 jobs:
   test:
