@@ -1,0 +1,53 @@
+---
+import { render } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import site from "../../data/site.json";
+import { getLanding, getPublished } from "../../lib/content";
+import { formatPrice } from "../../lib/format";
+import { crumbs, routes } from "../../lib/routes";
+
+const page = await getLanding("produkter");
+const { Content } = await render(page);
+const categories = (await getPublished("productCategories")).sort((a, b) => a.data.order - b.data.order);
+const products = await getPublished("products");
+const priced = (id: string) => products.filter((p) => p.data.category === id && p.data.price).map((p) => p.data.price!);
+const fromPrice = (id: string) => {
+  const prices = priced(id);
+  return prices.length ? Math.min(...prices) : undefined;
+};
+---
+
+<Layout title={page.data.title} description={page.data.ingress} searchType="Side">
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()}>
+    <div class="mt-4 max-w-[60ch] text-ink-soft"><Content /></div>
+  </PageHeader>
+  <div class="wrap pb-16">
+    <ul class="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        categories.map((c) => {
+          const from = fromPrice(c.id);
+          const count = products.filter((p) => p.data.category === c.id).length;
+          return (
+            <li class="card border-t-2 border-ink pt-5">
+              {c.data.image && (
+                <div class="print mb-4 inline-block">
+                  <Image src={c.data.image} alt={c.data.imageAlt ?? ""} width={280} class="max-h-44 w-auto" />
+                </div>
+              )}
+              <h2 class="text-h3"><a href={routes.productCategory(c.id)}>{c.data.title}</a></h2>
+              <p class="mt-2 text-ink-soft">{c.data.ingress}</p>
+              <p class="meta mt-3">
+                {[count > 1 && `${count} produkter`, from && `fra ${formatPrice(from)}`].filter(Boolean).join(" · ")}
+              </p>
+            </li>
+          );
+        })
+      }
+    </ul>
+    <p class="mt-14 border-t border-rule pt-6 text-ink-soft">
+      Bestill på <a class="link" href={`mailto:${site.email}`}>{site.email}</a>, eller kom innom kontoret på Tun.
+    </p>
+  </div>
+</Layout>

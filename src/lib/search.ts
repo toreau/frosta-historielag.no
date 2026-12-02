@@ -4,13 +4,14 @@ interface SearchResult {
   excerpt: string;
 }
 
+const PAGEFIND_URL = "/pagefind/pagefind.js";
 let pagefindInstance: any;
 
 async function getPagefind() {
   if (!pagefindInstance) {
-    // @ts-expect-error — /pagefind/* is generated into dist/ at build time
-    // (pagefind CLI) and kept external via astro.config.mjs rollupOptions.
-    pagefindInstance = await import("/pagefind/pagefind.js");
+    // /pagefind/* is generated into dist/ by the pagefind CLI after the
+    // Astro build, so the bundler must not try to resolve it.
+    pagefindInstance = await import(/* @vite-ignore */ PAGEFIND_URL);
     await pagefindInstance.options({ baseUrl: "/" });
   }
   return pagefindInstance;

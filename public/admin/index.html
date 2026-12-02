@@ -1,15 +1,24 @@
 <!doctype html>
-<html lang="no">
+<html lang="nb">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <!--
+    Relaxed CSP for the CMS only (the public site gets a strict, hash-based
+    policy from Astro). Built from Sveltia's CSP builder for the GitHub
+    backend: language files and optional extras come from unpkg, CMS fonts
+    from jsDelivr, the place picker uses OpenStreetMap tiles + Nominatim.
+  -->
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'self'; object-src 'none'"
+    content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com https://tile.openstreetmap.org; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://www.githubstatus.com https://nominatim.openstreetmap.org; media-src blob:; frame-src blob: https://www.youtube-nocookie.com; worker-src blob:; manifest-src blob:; base-uri 'self'; object-src 'none'"
   />
-  <title>Innhold — Frosta Historielag</title>
+  <title>Innhold – Frosta Historielag</title>
+  <!-- Generated from src/cms/config.ts by src/pages/admin/config.json.ts -->
+  <link rel="cms-config-url" type="application/json" href="/admin/config.json" />
 </head>
 <body>
-  <script src="/admin/decap-cms.js"></script>
+  <script src="/admin/sveltia-cms.js"></script>
 </body>
 </html>

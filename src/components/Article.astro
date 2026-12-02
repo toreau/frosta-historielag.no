@@ -1,0 +1,77 @@
+---
+/** Shared template for text pages: history articles, «Om oss» pages, reports. */
+import { render, type CollectionEntry } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "./PageHeader.astro";
+import ArchivePhoto from "./ArchivePhoto.astro";
+import YouTube from "./YouTube.astro";
+import { getPlaces } from "../lib/content";
+import { formatDate } from "../lib/format";
+import { routes, type Crumb } from "../lib/routes";
+
+interface Props {
+  entry: CollectionEntry<"pages"> | CollectionEntry<"reports">;
+  crumbs: Crumb[];
+  kicker?: string;
+  searchType?: string;
+}
+const { entry, crumbs, kicker, searchType } = Astro.props;
+const { Content } = await render(entry);
+const data = entry.data as Partial<CollectionEntry<"pages">["data"]> & { title: string };
+const isHonorary = data.kind === "aeresmedlem";
+const meta = isHonorary && data.appointed
+  ? `Utnevnt ${formatDate(data.appointed)}`
+  : typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date)
+    ? formatDate(data.date)
+    : data.date;
+const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+const related = (data.places ?? []).filter((id) => placeNames.has(id));
+---
+
+<Layout title={data.title} description={data.ingress} image={data.image} type="article" searchType={searchType}>
+  <PageHeader
+    title={data.title}
+    kicker={kicker ?? (isHonorary ? "Æresmedlem" : undefined)}
+    lead={data.ingress}
+    crumbs={crumbs}
+    meta={meta}
+    width="narrow"
+  />
+  <div class="wrap-narrow grid gap-10 pb-16">
+    {
+      data.facts && data.facts.length > 0 && (
+        <dl class="grid grid-cols-1 gap-4 border-y border-rule py-5 sm:grid-cols-3">
+          {data.facts.map((fact) => (
+            <div>
+              <dt class="meta">{fact.label}</dt>
+              <dd class="mt-1 font-serif text-3xl tabular-nums">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+    {data.youtube && <YouTube id={data.youtube.id} title={data.youtube.title} />}
+    {
+      data.image && (
+        <ArchivePhoto src={data.image} alt={data.imageAlt ?? ""} caption={data.imageCaption} credit={data.imageCredit} priority />
+      )
+    }
+    <div class="prose">
+      <Content />
+    </div>
+    {
+      related.length > 0 && (
+        <aside class="border-t-2 border-ink pt-4">
+          <h2 class="kicker">Steder i artikkelen</h2>
+          <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            {related.map((id) => (
+              <li>
+                <a class="more" href={routes.place(id)}>{placeNames.get(id)}</a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </div>
+</Layout>

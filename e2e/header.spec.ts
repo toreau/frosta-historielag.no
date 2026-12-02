@@ -1,67 +1,43 @@
 import { expect, test } from "@playwright/test";
-import { collectConsoleErrors } from "./utils";
+import { NAV } from "../src/lib/routes";
 
-test.describe("header navigation", () => {
-  test.skip(({ isMobile }) => !!isMobile, "desktop-only (Om oss dropdown)");
-
-  test("desktop: Om oss dropdown opens on click and toggles aria-expanded", async ({ page }) => {
-    const errors = collectConsoleErrors(page);
-
+test.describe("header", () => {
+  test("desktop shows the full menu, search and membership", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "desktop layout");
     await page.goto("/");
-    const button = page.getByRole("button", { name: "Om oss", exact: true });
-    await expect(button).toHaveAttribute("aria-expanded", "false");
+    const nav = page.getByRole("navigation", { name: "Hovedmeny" });
+    for (const item of NAV) await expect(nav.getByRole("link", { name: item.label })).toHaveAttribute("href", item.href);
+    await expect(page.getByRole("link", { name: "Søk" }).first()).toHaveAttribute("href", "/sok/");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Bli medlem" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Meny" })).toBeHidden();
+  });
+
+  test("mobile menu is a popover that closes with Escape", async ({ page }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "mobile layout");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Meny" });
+    const menu = page.getByRole("navigation", { name: "Mobilmeny" });
+    await expect(menu).toBeHidden();
 
     await button.click();
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("link", { name: "Om laget" })).toBeVisible();
-
-    // Escape closes the dropdown
-    await button.press("Escape");
-    await expect(button).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Om laget" })).toBeHidden();
-
-    // Hover (re-enter) also opens it — desktop mouse behavior
-    await page.mouse.move(5, 5);
-    await button.hover();
-    await expect(button).toHaveAttribute("aria-expanded", "true");
-
-    expect(errors).toEqual([]);
-  });
-
-  test("desktop: search button toggles the search bar", async ({ page }) => {
-    await page.goto("/");
-    const searchBtn = page.getByRole("button", { name: "Åpne søk" }).first();
-    await searchBtn.click();
-    await expect(page.getByRole("textbox", { name: "Søk på siden" })).toBeVisible();
-    await searchBtn.click();
-    await expect(page.getByRole("textbox", { name: "Søk på siden" })).toBeHidden();
-  });
-});
-
-test.describe("mobile navigation", () => {
-  test.skip(({ isMobile }) => !isMobile, "mobile-only (hamburger menu)");
-
-  test("hamburger menu opens and accordion toggles", async ({ page }) => {
-    const errors = collectConsoleErrors(page);
-
-    await page.goto("/");
-    await page.getByRole("button", { name: "Meny" }).click();
-
-    const menu = page.getByRole("navigation", { name: "Mobilmeny" });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Slekt" })).toBeVisible();
+    for (const item of NAV) await expect(menu.getByRole("link", { name: item.label })).toBeVisible();
 
-    // Accordion
-    const accordion = menu.getByRole("button", { name: /Om oss/ });
-    await expect(accordion).toHaveAttribute("aria-expanded", "false");
-    await accordion.click();
-    await expect(accordion).toHaveAttribute("aria-expanded", "true");
-    await expect(menu.getByRole("link", { name: "Om laget" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
 
-    // Search button in mobile header opens the search bar
-    await page.getByRole("button", { name: "Åpne søk" }).click();
-    await expect(page.getByRole("textbox", { name: "Søk på siden" })).toBeVisible();
+    await button.click();
+    await page.getByRole("button", { name: "Lukk menyen" }).click();
+    await expect(menu).toBeHidden();
+  });
 
-    expect(errors).toEqual([]);
+  test("skip link jumps to the main content", async ({ page }) => {
+    await page.goto("/om-oss/");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Hopp til hovedinnhold" });
+    await expect(skip).toBeFocused();
+    await skip.press("Enter");
+    await expect(page.locator("#hovedinnhold")).toBeFocused();
   });
 });

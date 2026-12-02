@@ -1,0 +1,13 @@
+---
+import { render } from "astro:content";
+import PhotoArchive from "../../components/PhotoArchive.astro";
+import { getLanding, getPhotos } from "../../lib/content";
+
+const page = await getLanding("bildearkiv");
+const { Content } = await render(page);
+const photos = await getPhotos();
+---
+
+<PhotoArchive title={page.data.title} lead={page.data.ingress} photos={photos}>
+  <div class="mt-5 max-w-[60ch] text-ink-soft [&_p+p]:mt-2"><Content /></div>
+</PhotoArchive>

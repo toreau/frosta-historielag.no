@@ -1,3 +1,10 @@
-/slekt       /slekt/       301
-/historie    /historie/    301
-/produkter   /produkter/   301
+# Pages moved in the 2026 redesign
+/bildegalleri                 /bildearkiv/                    301
+/bildegalleri/                /bildearkiv/                    301
+/om-oss/informasjon           /om-oss/historielaget-100-ar/   301
+/om-oss/informasjon/          /om-oss/historielaget-100-ar/   301
+
+# Trailing slashes for top-level sections
+/slekt                        /slekt/                         301
+/historie                     /historie/                      301
+/produkter                    /produkter/                     301

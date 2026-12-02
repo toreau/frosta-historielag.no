@@ -1,0 +1,82 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ArchivePhoto from "../../components/ArchivePhoto.astro";
+import PhotoTile from "../../components/PhotoTile.astro";
+import Icon from "../../components/ui/Icon.astro";
+import site from "../../data/site.json";
+import { getPhotos, getPlaces } from "../../lib/content";
+import { THEMES } from "../../lib/content-schemas";
+import { neighbours, photoDate } from "../../lib/photos";
+import { jsonLd } from "../../lib/jsonld";
+import { RESERVED_SLUGS, crumbs, routes } from "../../lib/routes";
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+  return photos
+    .filter((photo) => !(RESERVED_SLUGS.photos as readonly string[]).includes(photo.id))
+    .map((photo) => ({ params: { slug: photo.id }, props: { photo, photos } }));
+}
+const { photo, photos } = Astro.props;
+const { Content } = await render(photo);
+const { title, image, alt, decade, places, themes, photographer, source } = photo.data;
+const dating = photoDate(photo.data);
+const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+const knownPlaces = places.filter((id) => placeNames.has(id));
+const nav = neighbours(photos, photo.id);
+const related = photos
+  .filter((p) => p.id !== photo.id && (p.data.places.some((id) => places.includes(id)) || (decade && p.data.decade === decade)))
+  .slice(0, 4);
+const subject = encodeURIComponent(`Bildearkivet: ${title}`);
+---
+
+<Layout title={title} description={`${alt}. Fra bildearkivet til ${site.name}.`} image={image} searchType="Foto">
+  <PageHeader title={title} kicker="Bildearkiv" crumbs={crumbs({ label: "Bildearkiv", href: routes.photos() })} />
+  <div class="wrap grid gap-10 pb-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
+    <ArchivePhoto src={image} alt={alt} transition={photo.id} priority sizes="(min-width: 1024px) 760px, 100vw" />
+    <div class="grid content-start gap-8">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t-2 border-ink pt-4">
+        {dating && (<><dt class="meta pt-0.5">Datering</dt><dd>{decade ? <a class="link" href={routes.photosByDecade(decade)}>{dating}</a> : dating}</dd></>)}
+        {knownPlaces.length > 0 && (<><dt class="meta pt-0.5">Sted</dt><dd>{knownPlaces.map((id, i) => (<>{i > 0 && ", "}<a class="link" href={routes.place(id)}>{placeNames.get(id)}</a></>))}</dd></>)}
+        {themes.length > 0 && (<><dt class="meta pt-0.5">Tema</dt><dd>{themes.map((t, i) => (<>{i > 0 && ", "}<a class="link" href={routes.photosByTheme(t)}>{THEMES[t]}</a></>))}</dd></>)}
+        {photographer && (<><dt class="meta pt-0.5">Fotograf</dt><dd>{photographer}</dd></>)}
+        {source && (<><dt class="meta pt-0.5">Kilde</dt><dd>{source}</dd></>)}
+      </dl>
+      {photo.body?.trim() && <div class="prose text-base"><Content /></div>}
+      <p class="rounded-sm border border-rule p-4 text-small">
+        <strong class="font-semibold">Vet du mer om bildet?</strong> Kjenner du igjen personer, sted eller årstall, vil vi gjerne høre fra deg.
+        <a class="link mt-2 inline-flex items-center gap-1.5" href={`mailto:${site.email}?subject=${subject}`}><Icon name="mail" size={16} /> Send oss en e-post</a>
+      </p>
+      {
+        nav && (
+          <nav aria-label="Bla i bildearkivet" class="flex justify-between gap-4 border-t border-rule pt-4 text-small">
+            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.prev.id)} rel="prev"><Icon name="arrow-left" size={16} /> Forrige bilde</a>
+            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.next.id)} rel="next">Neste bilde <Icon name="arrow" size={16} /></a>
+          </nav>
+        )
+      }
+    </div>
+  </div>
+  {
+    related.length > 0 && (
+      <section class="wrap section pt-0" aria-labelledby="relaterte">
+        <h2 id="relaterte" class="section-head text-h3">Flere bilder</h2>
+        <ul class="grid grid-cols-2 gap-6 sm:grid-cols-4">{related.map((p) => <PhotoTile photo={p} />)}</ul>
+      </section>
+    )
+  }
+  <script
+    type="application/ld+json"
+    set:html={jsonLd({
+      "@context": "https://schema.org",
+      "@type": "ImageObject",
+      name: title,
+      description: alt,
+      contentUrl: new URL(image.src, Astro.site).href,
+      ...(dating && { dateCreated: photo.data.year ? String(photo.data.year) : undefined }),
+      ...(photographer && { creator: { "@type": "Person", name: photographer } }),
+      copyrightHolder: { "@type": "Organization", name: site.name },
+    })}
+  />
+</Layout>

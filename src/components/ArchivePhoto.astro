@@ -1,0 +1,44 @@
+---
+/**
+ * An archival photo shown as a print on a paper mat, with caption and a
+ * monospace metadata line. Never upscaled (layout: constrained).
+ */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+  meta?: string;
+  credit?: string;
+  sizes?: string;
+  priority?: boolean;
+  /** Shared view-transition name, e.g. the photo id. */
+  transition?: string;
+  class?: string;
+}
+
+const { src, alt, caption, meta, credit, sizes, priority = false, transition, class: className } = Astro.props;
+---
+
+<figure class:list={["min-w-0", className]}>
+  <div class="print">
+    <Image
+      src={src}
+      alt={alt}
+      sizes={sizes ?? `(min-width: 1024px) 640px, 100vw`}
+      priority={priority}
+      data-vt={transition ? `photo-${transition}` : undefined}
+    />
+  </div>
+  {
+    (caption || meta || credit) && (
+      <figcaption class="caption">
+        {caption}
+        {meta && <span class="meta">{meta}</span>}
+        {credit && <span class="meta normal-case tracking-normal">{credit}</span>}
+      </figcaption>
+    )
+  }
+</figure>

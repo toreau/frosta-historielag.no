@@ -1,0 +1,9 @@
+---
+import Article from "../components/Article.astro";
+import { getLanding } from "../lib/content";
+import { crumbs } from "../lib/routes";
+
+const page = await getLanding("personvern");
+---
+
+<Article entry={page} crumbs={crumbs()} />

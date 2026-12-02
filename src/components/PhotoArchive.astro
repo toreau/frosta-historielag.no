@@ -1,0 +1,42 @@
+---
+/** Bildearkiv listing: header, filters and photo grid (all photos or one facet). */
+import type { CollectionEntry } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import PageHeader from "./PageHeader.astro";
+import FilterBar from "./FilterBar.astro";
+import PhotoTile from "./PhotoTile.astro";
+import { getPhotos, getPlaces } from "../lib/content";
+import { decadeFacets, placeFacets, themeFacets } from "../lib/photos";
+import { crumbs as trail, routes } from "../lib/routes";
+
+interface Props {
+  title: string;
+  lead?: string;
+  description?: string;
+  photos: CollectionEntry<"photos">[];
+  active?: { kind: "decade" | "theme" | "place"; key: string | number };
+}
+const { title, lead, description, photos, active } = Astro.props;
+const all = await getPhotos();
+const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+const pageCrumbs = active ? trail({ label: "Bildearkiv", href: routes.photos() }) : trail();
+---
+
+<Layout title={title} description={description ?? lead} searchable={!active} searchType="Bildearkiv">
+  <PageHeader title={title} lead={lead} crumbs={pageCrumbs}>
+    <slot />
+  </PageHeader>
+  <div class="wrap grid gap-8 pb-16">
+    <FilterBar
+      decades={decadeFacets(all)}
+      themes={themeFacets(all)}
+      places={placeFacets(all, placeNames)}
+      total={all.length}
+      active={active}
+    />
+    <p class="meta" aria-live="polite">{photos.length} {photos.length === 1 ? "bilde" : "bilder"}</p>
+    <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+      {photos.map((photo) => <PhotoTile photo={photo} headingLevel="h2" />)}
+    </ul>
+  </div>
+</Layout>

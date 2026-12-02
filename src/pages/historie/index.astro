@@ -1,0 +1,89 @@
+---
+import { render } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import FrostaMap from "../../components/FrostaMap.astro";
+import { getLanding, getPagesInSection, getPlaces, getTimeline } from "../../lib/content";
+import { yearLabel } from "../../lib/format";
+import { crumbs, routes } from "../../lib/routes";
+
+const page = await getLanding("historie");
+const { Content } = await render(page);
+const places = (await getPlaces()).filter((p) => p.data.showOnMap && p.data.location);
+const mainPlaces = places.filter((p) => p.data.type === "kulturminne" || p.data.type === "kirke");
+const timeline = await getTimeline();
+const teaser = timeline.filter((_, i) => i % 4 === 0).slice(0, 6);
+const articles = await getPagesInSection("historie");
+---
+
+<Layout title={page.data.title} description={page.data.ingress} searchType="Side">
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} />
+  <div class="wrap">
+    <div class="prose"><Content /></div>
+  </div>
+
+  <section class="wrap section" aria-labelledby="steder">
+    <SectionHead id="steder" title="Historiske steder" href={routes.places()} linkText="Alle steder og kartet" />
+    <div class="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+      <FrostaMap
+        places={places.map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }))}
+        hrefFor={(id) => routes.place(id)}
+      />
+      <ul class="grid gap-6 sm:grid-cols-2">
+        {
+          mainPlaces.map((place) => (
+            <li class="card">
+              {place.data.image && (
+                <div class="print mb-3">
+                  <Image src={place.data.image} alt={place.data.imageAlt ?? ""} width={480} class="aspect-[3/2] object-cover" />
+                </div>
+              )}
+              {place.data.period && <p class="meta">{place.data.period}</p>}
+              <h3 class="mt-1 text-h3">
+                <a href={routes.place(place.id)}>{place.data.name}</a>
+              </h3>
+              {place.data.summary && <p class="mt-2 text-small text-ink-soft">{place.data.summary}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="border-y border-rule bg-paper-sunk" aria-labelledby="tidslinje">
+    <div class="wrap section">
+      <SectionHead id="tidslinje" title="Tidslinje" href={routes.timeline()} linkText="Hele tidslinjen" />
+      <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          teaser.map((entry) => (
+            <li class="border-t-2 border-rust pt-3">
+              <p class="font-serif text-2xl text-rust tabular-nums">{entry.data.label ?? yearLabel(entry.data.year, entry.data.approx)}</p>
+              <p class="mt-1 font-medium">
+                <a class="link" href={`${routes.timeline()}#${entry.id}`}>{entry.data.title}</a>
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="artikler">
+    <SectionHead id="artikler" title="Kilder og artikler" />
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        articles.map((article) => (
+          <li class="card border-t border-rule pt-4">
+            {article.data.date && <p class="meta">{article.data.date}</p>}
+            <h3 class="mt-1 text-h3">
+              <a href={routes.article(article.id)}>{article.data.title}</a>
+            </h3>
+            {article.data.ingress && <p class="mt-2 text-small text-ink-soft">{article.data.ingress}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Layout>

@@ -1,42 +1,39 @@
 ---
-interface Props {
-  name: string;
-  description: string;
-  price: number;
-  image?: string;
-}
-
-import Image from "./Image.astro";
+import { Image } from "astro:assets";
+import { render, type CollectionEntry } from "astro:content";
 import site from "../data/site.json";
+import { formatPrice } from "../lib/format";
 
-const { name, description, price, image } = Astro.props;
+interface Props {
+  product: CollectionEntry<"products">;
+}
+const { product } = Astro.props;
+const { name, price, image, imageAlt } = product.data;
+const subject = encodeURIComponent(`Bestilling: ${name}`);
+const hasBody = Boolean(product.body?.trim());
+const { Content } = await render(product);
 ---
 
-<div class="card group">
-  {image && (
-    <div class="aspect-[4/3] overflow-hidden bg-slate-100">
-      <Image
-        src={image}
-        alt={name}
-        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 sepia-[0.15]"
-        loading="lazy"
-        width={400} height={300}
-        widths={[480]}
-        sizes="400px"
-      />
-    </div>
-  )}
-  <div class="p-5">
-    <h3 class="font-serif text-lg font-semibold text-forest-800">{name}</h3>
-    <p class="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
-    <div class="mt-4 flex items-center justify-between">
-      <span class="font-serif text-xl font-bold text-amber-600">{price > 0 ? `kr ${price},-` : "Pris på forespørsel"}</span>
-      <a
-        href={`mailto:${site.email}?subject=Bestilling: ${name}`}
-        class="text-sm font-medium text-forest-600 hover:text-forest-800 transition-colors"
-      >
-        Bestill &rarr;
-      </a>
-    </div>
+<li class="flex flex-col border-t border-rule pt-5">
+  {
+    image && (
+      <div class="print mb-4 self-start">
+        <Image src={image} alt={imageAlt ?? ""} width={240} class="max-h-56 w-auto" />
+      </div>
+    )
+  }
+  <h3 class="text-h3">{name}</h3>
+  {
+    hasBody && (
+      <div class="mt-2 text-small text-ink-soft [&_p+p]:mt-2">
+        <Content />
+      </div>
+    )
+  }
+  <div class="mt-auto flex flex-wrap items-center justify-between gap-4 pt-4">
+    <p class="font-serif text-xl tabular-nums">
+      {price ? formatPrice(price) : <span class="text-base text-ink-soft italic">Pris på forespørsel</span>}
+    </p>
+    <a class="btn btn-ghost" href={`mailto:${site.email}?subject=${subject}`} aria-label={`Bestill ${name}`}>Bestill</a>
   </div>
-</div>
+</li>

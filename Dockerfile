@@ -3,7 +3,7 @@
 # proven image under Skiperator's UID-150 + readOnlyRootFilesystem; port 8080).
 # Cloudflare `functions/` are not included — this is the static cluster copy.
 
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

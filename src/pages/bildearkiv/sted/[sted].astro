@@ -1,0 +1,25 @@
+---
+import PhotoArchive from "../../../components/PhotoArchive.astro";
+import { getPhotos, getPlaces } from "../../../lib/content";
+import { byPlace, placeFacets } from "../../../lib/photos";
+import { routes } from "../../../lib/routes";
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+  const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+  return placeFacets(photos, placeNames).map((facet) => ({
+    params: { sted: facet.key },
+    props: { place: facet, photos: photos.filter(byPlace(facet.key)) },
+  }));
+}
+const { place, photos } = Astro.props;
+---
+
+<PhotoArchive
+  title={`Bilder fra ${place.label}`}
+  description={`Historiske bilder fra ${place.label} på Frosta.`}
+  photos={photos}
+  active={{ kind: "place", key: place.key }}
+>
+  <p class="mt-4"><a class="more" href={routes.place(place.key)}>Om {place.label}</a></p>
+</PhotoArchive>

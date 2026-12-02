@@ -1,0 +1,14 @@
+---
+interface Props {
+  title: string;
+  href?: string;
+  linkText?: string;
+  id?: string;
+}
+const { title, href, linkText = "Se alle", id } = Astro.props;
+---
+
+<div class="section-head">
+  <h2 id={id}>{title}</h2>
+  {href && <a href={href} class="more">{linkText}</a>}
+</div>

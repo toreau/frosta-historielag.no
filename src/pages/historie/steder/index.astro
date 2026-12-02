@@ -1,0 +1,75 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import FrostaMap from "../../../components/FrostaMap.astro";
+import SectionHead from "../../../components/SectionHead.astro";
+import { getPlaces } from "../../../lib/content";
+import { PLACE_TYPES } from "../../../lib/content-schemas";
+import { norgeskartUrl } from "../../../lib/geo";
+import { crumbs, routes } from "../../../lib/routes";
+
+const places = await getPlaces();
+const onMap = places.filter((p) => p.data.showOnMap && p.data.location);
+const others = places.filter((p) => !onMap.includes(p));
+---
+
+<Layout
+  title="Historiske steder"
+  description="Kart over historiske steder på Frosta: Tinghaugen og Frostatinget, Logtun kirke, Tautra kloster, helleristningene ved Evenhus og flere."
+  searchType="Side"
+>
+  <PageHeader
+    title="Historiske steder"
+    lead="Fra helleristningene ved Evenhus til Frostatinget og klosteret på Tautra."
+    crumbs={crumbs({ label: "Historie", href: routes.history() })}
+  />
+  <div class="wrap grid gap-12 pb-16 lg:grid-cols-[1.4fr_1fr]">
+    <FrostaMap
+      places={onMap.map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }))}
+      hrefFor={(id) => `#sted-${id}`}
+      class="lg:sticky lg:top-6 lg:self-start"
+    />
+    <div>
+      <h2 class="sr-only">Stedene på kartet</h2>
+      <ol class="grid gap-6">
+        {
+          onMap.map((place, i) => (
+            <li id={`sted-${place.id}`} class="card flex scroll-mt-6 gap-4 border-t border-rule pt-4">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rust font-sans text-sm font-bold text-paper-raised" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <p class="meta">{[PLACE_TYPES[place.data.type], place.data.period].filter(Boolean).join(" · ")}</p>
+                <h3 class="mt-1 text-h3">
+                  <a href={routes.place(place.id)}>{place.data.name}</a>
+                </h3>
+                {place.data.summary && <p class="mt-1 text-small text-ink-soft">{place.data.summary}</p>}
+                <p class="relative z-10 mt-2 text-small">
+                  <a class="link" href={norgeskartUrl(place.data.location!.lat, place.data.location!.lon)} rel="external">
+                    Åpne i Norgeskart
+                  </a>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+  {
+    others.length > 0 && (
+      <section class="wrap section pt-0" aria-labelledby="andre-steder">
+        <SectionHead id="andre-steder" title="Andre steder i arkivet" />
+        <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          {others.map((place) => (
+            <li>
+              <a class="link" href={routes.place(place.id)}>
+                {place.data.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Layout>

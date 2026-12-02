@@ -1,0 +1,51 @@
+---
+/** Bildearkiv filters as plain links (static facet pages, no JavaScript). */
+import type { Facet } from "../lib/photos";
+import { routes } from "../lib/routes";
+
+interface Props {
+  decades: Facet<number>[];
+  themes: Facet<string>[];
+  places: Facet<string>[];
+  total: number;
+  /** The active filter, e.g. { kind: "theme", key: "kirke" }. */
+  active?: { kind: "decade" | "theme" | "place"; key: string | number };
+}
+const { decades, themes, places, total, active } = Astro.props;
+const isActive = (kind: string, key: string | number) => active?.kind === kind && active.key === key;
+const groups = [
+  { kind: "decade", title: "Tiår", items: decades, href: (k: string | number) => routes.photosByDecade(Number(k)) },
+  { kind: "theme", title: "Tema", items: themes, href: (k: string | number) => routes.photosByTheme(String(k)) },
+  { kind: "place", title: "Sted", items: places, href: (k: string | number) => routes.photosByPlace(String(k)) },
+] as const;
+---
+
+<nav aria-label="Filtrer bildearkivet" class="grid gap-5 border-y border-rule py-5">
+  <p>
+    <a href={routes.photos()} class:list={["link font-semibold", !active && "text-rust"]} aria-current={!active ? "page" : undefined}>
+      Alle bilder <span class="meta">({total})</span>
+    </a>
+  </p>
+  {
+    groups.map((group) =>
+      group.items.length > 0 && (
+        <div class="grid gap-2 sm:grid-cols-[6rem_1fr]">
+          <h2 class="kicker pt-1.5">{group.title}</h2>
+          <ul class="flex flex-wrap gap-2">
+            {group.items.map((item) => (
+              <li>
+                <a
+                  href={group.href(item.key)}
+                  aria-current={isActive(group.kind, item.key) ? "page" : undefined}
+                  class="inline-flex items-center gap-1.5 rounded-full border border-rule px-3 py-1 text-small no-underline hover:border-ink aria-[current]:border-rust aria-[current]:bg-rust aria-[current]:text-paper-raised"
+                >
+                  {item.label} <span class="tabular-nums opacity-70">{item.count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    )
+  }
+</nav>

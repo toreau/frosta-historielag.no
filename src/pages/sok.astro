@@ -1,93 +1,79 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Hero from "../components/Hero.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Icon from "../components/ui/Icon.astro";
+import { crumbs, routes } from "../lib/routes";
 ---
 
-<Layout title="Søk" description="Søk på Frosta Historielags nettsider." robots="noindex, follow">
-  <Hero title="Søk" />
-
-  <section class="page-section">
-    <div class="container-narrow">
-      <div id="search-page">
-        <p id="search-loading" class="text-center text-slate-500">Søker...</p>
-        <div id="search-page-results" class="hidden"></div>
-      </div>
-    </div>
-  </section>
+<Layout title="Søk" description="Søk på Frosta Historielags nettsider." robots="noindex, follow" searchable={false}>
+  <PageHeader title="Søk" crumbs={crumbs()} width="narrow" />
+  <div class="wrap-narrow pb-16">
+    <form role="search" action={routes.search()} method="get" class="flex gap-2" id="sokeskjema">
+      <label for="q" class="sr-only">Søk på sidene</label>
+      <input id="q" name="q" type="search" class="input flex-1" placeholder="Søk etter steder, personer, bøker …" autocomplete="off" />
+      <button type="submit" class="btn btn-primary"><Icon name="search" size={18} /> Søk</button>
+    </form>
+    <p id="search-status" class="meta mt-6" aria-live="polite"></p>
+    <div id="search-page-results" class="mt-4 grid gap-6"></div>
+    <noscript><p class="mt-6 text-ink-soft">Søket krever JavaScript.</p></noscript>
+  </div>
 </Layout>
-
-<link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
 
 <script>
   import { createResultLink, executeSearch } from "../lib/search";
 
-  function homeLink(): HTMLDivElement {
-    const footer = document.createElement("div");
-    footer.className = "mt-10 text-center";
-    const link = document.createElement("a");
-    link.href = "/";
-    link.className = "btn-secondary";
-    link.textContent = "Gå til forsiden";
-    footer.append(link);
-    return footer;
-  }
+  const form = document.getElementById("sokeskjema") as HTMLFormElement;
+  const input = document.getElementById("q") as HTMLInputElement;
+  const status = document.getElementById("search-status")!;
+  const results = document.getElementById("search-page-results")!;
+  let timer: number | undefined;
+  let latest = 0;
 
-  (async function () {
-    const params = new URLSearchParams(window.location.search);
-    const query = params.get("q")?.trim();
-    const resultsEl = document.getElementById("search-page-results")!;
-    const loadingEl = document.getElementById("search-loading")!;
+  async function search(query: string) {
+    const run = ++latest;
+    const url = new URL(location.href);
+    if (query) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+    document.title = query ? `Søk: ${query} – Frosta Historielag` : "Søk – Frosta Historielag";
 
-    if (!query) {
-      loadingEl.textContent = "Skriv inn et søkeord i adressefeltet (?q=...)";
+    results.replaceChildren();
+    if (query.length < 2) {
+      status.textContent = "";
       return;
     }
-
-    document.title = `Søk: ${query} — Frosta Historielag`;
-
+    status.textContent = "Søker …";
     try {
-      const items = await executeSearch(query, undefined);
-      loadingEl.classList.add("hidden");
-      resultsEl.classList.remove("hidden");
-
-      if (!items.length) {
-        const empty = document.createElement("p");
-        empty.className = "text-center text-lg text-slate-500 italic";
-        empty.textContent = `Ingen treff for «${query}»`;
-        resultsEl.append(empty, homeLink());
-        return;
-      }
-
-      const titleEl = document.createElement("h2");
-      titleEl.className = "font-serif text-2xl font-bold text-forest-800 mb-2";
-      titleEl.textContent = `Søk: ${query}`;
-
-      const countEl = document.createElement("p");
-      countEl.className = "text-sm text-slate-500 mb-8";
-      countEl.textContent = `${items.length} treff`;
-
-      const list = document.createElement("div");
-      list.className = "space-y-6";
+      const items = await executeSearch(query);
+      if (run !== latest) return;
+      status.textContent = items.length ? `${items.length} treff for «${query}»` : `Ingen treff for «${query}»`;
       for (const item of items) {
-        list.append(
+        results.append(
           createResultLink(item, {
-            link: "card block p-5 hover:border-forest-300 transition-colors no-underline",
-            title: "block font-serif text-lg font-semibold text-forest-800",
-            excerpt: "mt-1 block text-sm text-slate-500",
-            url: "mt-1.5 block text-xs text-forest-600",
+            link: "card block border-t border-rule pt-4 no-underline group",
+            title: "block font-serif text-xl group-hover:text-rust",
+            excerpt: "mt-1 block text-ink-soft [&_mark]:bg-rust/15 [&_mark]:text-ink",
+            url: "meta mt-1 block",
           })
         );
       }
-
-      resultsEl.append(titleEl, countEl, list, homeLink());
     } catch (err) {
-      loadingEl.textContent = "Kunne ikke laste søk. Prøv igjen senere.";
-      console.warn("Search page init failed:", err);
+      status.textContent = "Søket kunne ikke lastes. Prøv igjen senere.";
+      console.warn("Search failed:", err);
     }
-  })();
-</script>
+  }
 
-<style is:inline>
-  .pagefind-ui__search-input { display: none; }
-  .pagefind-ui__drawer { display: none; }
-</style>
+  const initial = new URLSearchParams(location.search).get("q")?.trim() ?? "";
+  input.value = initial;
+  if (initial) search(initial);
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => search(input.value.trim()), 200);
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearTimeout(timer);
+    search(input.value.trim());
+  });
+</script>

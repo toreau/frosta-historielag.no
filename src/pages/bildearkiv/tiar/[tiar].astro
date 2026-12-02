@@ -1,0 +1,21 @@
+---
+import PhotoArchive from "../../../components/PhotoArchive.astro";
+import { getPhotos } from "../../../lib/content";
+import { byDecade, decadeFacets } from "../../../lib/photos";
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+  return decadeFacets(photos).map((facet) => ({
+    params: { tiar: String(facet.key) },
+    props: { decade: facet.key, photos: photos.filter(byDecade(facet.key)) },
+  }));
+}
+const { decade, photos } = Astro.props;
+---
+
+<PhotoArchive
+  title={`Bilder fra ${decade}-tallet`}
+  description={`Historiske bilder fra Frosta på ${decade}-tallet.`}
+  photos={photos}
+  active={{ kind: "decade", key: decade }}
+/>

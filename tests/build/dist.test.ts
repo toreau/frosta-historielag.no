@@ -1,125 +1,198 @@
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+/**
+ * Invariants of the built site (run after `npm run build`). Expectations
+ * are derived from content, so they hold as editors add entries.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { ROOT, contentFiles, readSite } from "../helpers/content";
+import { beforeAll, describe, expect, it } from "vitest";
+import { routes } from "../../src/lib/routes";
+import { DIST, readPublished, readSite } from "../helpers/content";
 
-const DIST = path.join(ROOT, "dist");
+const site = readSite();
 
-function walkHtml(dir: string): string[] {
-  const out: string[] = [];
-  for (const f of readdirSync(dir)) {
-    const p = path.join(dir, f);
-    if (statSync(p).isDirectory()) out.push(...walkHtml(p));
-    else if (f.endsWith(".html")) out.push(p);
-  }
-  return out;
+function htmlFiles(dir = DIST): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return name === "admin" || name === "_astro" || name === "pagefind" ? [] : htmlFiles(full);
+    return name.endsWith(".html") ? [full] : [];
+  });
 }
+const read = (file: string) => readFileSync(file, "utf8");
+const page = (route: string) => path.join(DIST, route, "index.html");
+const rel = (file: string) => path.relative(DIST, file);
 
-describe("build output exists", () => {
-  it("dist contains built pages", () => {
-    expect(existsSync(path.join(DIST, "index.html"))).toBe(true);
-    expect(existsSync(path.join(DIST, "404.html"))).toBe(true);
-  });
-
-  it("pagefind index and worker are generated", () => {
-    expect(existsSync(path.join(DIST, "pagefind/pagefind.js"))).toBe(true);
-    expect(existsSync(path.join(DIST, "pagefind/pagefind-worker.js"))).toBe(true);
-    expect(existsSync(path.join(DIST, "pagefind/pagefind-entry.json"))).toBe(true);
-  });
-
-  it("admin panel includes the vendored Decap bundle", () => {
-    const html = readFileSync(path.join(DIST, "admin/index.html"), "utf8");
-    expect(html).toContain('src="/admin/decap-cms.js"');
-    expect(existsSync(path.join(DIST, "admin/decap-cms.js"))).toBe(true);
-  });
-
-  it("CSP is delivered via meta tags, never via _headers", () => {
-    const headers = readFileSync(path.join(DIST, "_headers"), "utf8");
-    expect(headers).not.toContain("Content-Security-Policy");
-
-    const admin = readFileSync(path.join(DIST, "admin/index.html"), "utf8");
-    expect(admin).toContain('http-equiv="Content-Security-Policy"');
-    expect(admin).toContain("connect-src 'self' https://api.github.com");
-
-    for (const page of ["index.html", "404.html"]) {
-      const html = readFileSync(path.join(DIST, page), "utf8");
-      expect(html).toContain('http-equiv="Content-Security-Policy"');
-      expect(html).toContain("form-action https://formsubmit.co");
-    }
-  });
-
-  it("Cloudflare headers and redirects are copied", () => {
-    expect(existsSync(path.join(DIST, "_headers"))).toBe(true);
-    expect(existsSync(path.join(DIST, "_redirects"))).toBe(true);
-  });
+beforeAll(() => {
+  if (!existsSync(DIST)) throw new Error("dist/ is missing — run `npm run build` first");
 });
 
-describe("sitemap", () => {
-  const sitemap = existsSync(path.join(DIST, "sitemap-0.xml"))
-    ? readFileSync(path.join(DIST, "sitemap-0.xml"), "utf8")
-    : "";
-
-  it("is generated and contains the homepage", () => {
-    expect(sitemap).toContain("https://frosta-historielag.pages.dev/</loc>");
+describe("Cloudflare Pages files", () => {
+  it("ships _headers, _redirects and _routes.json", () => {
+    for (const f of ["_headers", "_redirects", "_routes.json"]) expect(existsSync(path.join(DIST, f)), f).toBe(true);
   });
 
-  it("excludes the noindex /sok page", () => {
-    expect(sitemap).not.toContain("/sok");
+  it("limits the OAuth function to /auth and /callback", () => {
+    expect(JSON.parse(read(path.join(DIST, "_routes.json")))).toEqual({ version: 1, include: ["/auth", "/callback"], exclude: [] });
   });
 
-  it("includes every published content route", () => {
-    for (const p of contentFiles("pages")) {
-      const section = p.data.section || "historie";
-      expect(sitemap).toContain(`/${section}/${p.slug}/`);
-    }
-    for (const r of contentFiles("reports")) {
-      expect(sitemap).toContain(`/arsmeldinger/${r.slug}/`);
+  it("never sets a CSP header (meta tags only) and caches only hashed assets as immutable", () => {
+    const headers = read(path.join(DIST, "_headers"));
+    expect(headers).not.toMatch(/Content-Security-Policy/i);
+    expect(headers).toMatch(/X-Frame-Options: SAMEORIGIN/);
+    const rules = headers.split(/\n(?=\/)/).filter((rule) => rule.includes("immutable"));
+    expect(rules.map((rule) => rule.split("\n")[0].trim())).toEqual(["/_astro/*"]);
+  });
+
+  it("redirects only to pages that exist", () => {
+    const lines = read(path.join(DIST, "_redirects"))
+      .split("\n")
+      .filter((l) => l.trim() && !l.startsWith("#"));
+    for (const line of lines) {
+      const [, to] = line.trim().split(/\s+/);
+      expect(existsSync(page(to)), line).toBe(true);
     }
   });
 });
 
-describe("rendered HTML invariants", () => {
-  const htmlFiles = walkHtml(DIST);
+describe("every page", () => {
+  const files = htmlFiles();
 
-  it("no page renders the zero-price artifact", () => {
-    const offenders = htmlFiles.filter((f) => readFileSync(f, "utf8").includes("kr 0,-"));
-    expect(offenders).toEqual([]);
+  it("found the built pages", () => {
+    expect(files.length).toBeGreaterThan(50);
   });
 
-  it("membership form posts to the configured FormSubmit address", () => {
-    const site = readSite();
-    const html = readFileSync(path.join(DIST, "bli-medlem/index.html"), "utf8");
+  it.each(files.map((f) => [rel(f), f]))("%s has a strict CSP covering its inline code", (_name, file) => {
+    const html = read(file);
+    const metas = [...html.matchAll(/<meta http-equiv="content-security-policy" content="([^"]+)"/gi)];
+    expect(metas).toHaveLength(1);
+    const csp = metas[0][1];
+    const directive = (name: string) =>
+      csp
+        .split(";")
+        .map((d) => d.trim())
+        .find((d) => d.split(/\s+/)[0] === name)
+        ?.split(/\s+/)
+        .slice(1) ?? [];
+    expect(directive("default-src")).toEqual(["'self'"]);
+    expect(directive("object-src")).toEqual(["'none'"]);
+    expect(directive("form-action")).toContain("https://formsubmit.co");
+    const scriptSrc = directive("script-src");
+    const styleSrc = directive("style-src");
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'");
+    // Token by token: 'unsafe-eval' is a substring of 'wasm-unsafe-eval'.
+    for (const token of ["'unsafe-inline'", "'unsafe-eval'"]) {
+      expect(scriptSrc).not.toContain(token);
+      expect(styleSrc).not.toContain(token);
+    }
+
+    const hash = (code: string) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`;
+    for (const [, attrs, code] of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+      if (/\bsrc=/.test(attrs ?? "") || /application\/ld\+json/.test(attrs ?? "")) continue;
+      expect(scriptSrc, "inline script hash").toContain(hash(code));
+    }
+    for (const [, code] of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+      expect(styleSrc, "inline style hash").toContain(hash(code));
+    }
+  });
+
+  it.each(files.map((f) => [rel(f), f]))("%s has no inline styles, event handlers or legacy assets", (_name, file) => {
+    const html = read(file);
+    expect(html).not.toMatch(/\sstyle="/);
+    expect(html).not.toMatch(/<[^>]+\son[a-z]+="/i);
+    expect(html).not.toMatch(/x-data|alpine|decap-cms|fonts\.googleapis|["(]\/images\//i);
+  });
+
+  it.each(files.map((f) => [rel(f), f]))("%s is Norwegian, has one h1 and sized, described images", (_name, file) => {
+    const html = read(file);
+    expect(html).toContain('<html lang="nb-NO"');
+    expect(html.match(/<h1[\s>]/g) ?? []).toHaveLength(1);
+    for (const [img] of html.matchAll(/<img\s[^>]*>/g)) {
+      expect(img, "alt").toMatch(/\salt="/);
+      expect(img, "width").toMatch(/\swidth="\d+"/);
+      expect(img, "height").toMatch(/\sheight="\d+"/);
+    }
+  });
+
+  it.each(files.map((f) => [rel(f), f]))("%s has valid structured data", (_name, file) => {
+    for (const [, json] of read(file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      const data = JSON.parse(json);
+      expect(JSON.stringify(data)).not.toMatch(/https?:\/\/[^/"]+\/\//);
+    }
+  });
+});
+
+describe("content pages", () => {
+  const expectPages = (label: string, list: string[]) =>
+    it(`builds a page for every published ${label}`, () => {
+      expect(list.filter((route) => !existsSync(page(route)))).toEqual([]);
+    });
+
+  expectPages("photo", readPublished("photos").map((p) => routes.photo(p.id)));
+  expectPages("place", readPublished("places").map((p) => routes.place(p.id)));
+  expectPages("news item", readPublished("news").map((n) => routes.newsItem(n.id)));
+  expectPages("event", readPublished("events").map((e) => routes.event(e.id)));
+  expectPages("product category", readPublished("productCategories").map((c) => routes.productCategory(c.id)));
+  expectPages("report", readPublished("reports").map((r) => routes.report(r.id)));
+
+  it("shows every published timeline entry on the timeline", () => {
+    const html = read(page(routes.timeline()));
+    for (const entry of readPublished("timeline")) expect(html, entry.id).toContain(`id="${entry.id}"`);
+  });
+
+  it("draws every map place on the illustrated map", () => {
+    const html = read(page(routes.places()));
+    const onMap = readPublished("places").filter((p) => p.data.showOnMap);
+    expect(html.match(/<li id="sted-/g) ?? []).toHaveLength(onMap.length);
+    expect(html).toContain("Kartverket");
+  });
+});
+
+describe("feeds and files", () => {
+  it("publishes an RSS feed with every published news item", () => {
+    const xml = read(path.join(DIST, "rss.xml"));
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+    expect(xml.match(/<item>/g) ?? []).toHaveLength(readPublished("news").length);
+    expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;)/);
+  });
+
+  it("writes valid calendar files for every event", () => {
+    for (const event of readPublished("events")) {
+      const ics = read(path.join(DIST, routes.eventCalendar(event.id)));
+      expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+      expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+      for (const line of ics.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it("generates robots.txt and a sitemap without the search page", () => {
+    expect(read(path.join(DIST, "robots.txt"))).toContain("Sitemap: https://frosta-historielag.pages.dev/sitemap-index.xml");
+    const sitemap = read(path.join(DIST, "sitemap-0.xml"));
+    expect(sitemap).not.toContain("/sok/");
+    expect(sitemap).not.toContain("/admin/");
+    expect(sitemap).toContain(routes.timeline());
+  });
+
+  it("indexes the site with Pagefind", () => {
+    for (const f of ["pagefind.js", "pagefind-entry.json"]) expect(existsSync(path.join(DIST, "pagefind", f)), f).toBe(true);
+  });
+
+  it("serves the CMS from a vendored Sveltia bundle with a JSON config", () => {
+    const admin = read(path.join(DIST, "admin/index.html"));
+    expect(admin).toContain('src="/admin/sveltia-cms.js"');
+    expect(admin).toContain('href="/admin/config.json"');
+    expect(existsSync(path.join(DIST, "admin/sveltia-cms.js"))).toBe(true);
+    expect(existsSync(path.join(DIST, "admin/chunks/git.js"))).toBe(true);
+    const csp = admin.match(/content="([^"]*connect-src[^"]*)"/)?.[1] ?? "";
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.github\.com/);
+    expect(csp).toMatch(/script-src (?![^;]*unsafe-)[^;]*;/);
+    const config = JSON.parse(read(path.join(DIST, "admin/config.json")));
+    expect(config.backend.repo).toBe("toreau/frosta-historielag.no");
+  });
+
+  it("posts the membership form to FormSubmit and returns to the site", () => {
+    const html = read(page(routes.membership()));
     expect(html).toContain(`action="https://formsubmit.co/${site.email}"`);
-  });
-
-  it("no raw markdown ** markers leak into event cards", () => {
-    const offenders: string[] = [];
-    for (const f of htmlFiles) {
-      const txt = readFileSync(f, "utf8");
-      if (txt.includes("**Finn") || txt.includes("**Gull") || txt.includes("**Ann-Carin")) {
-        offenders.push(f);
-      }
-    }
-    expect(offenders).toEqual([]);
-  });
-
-  it("header dropdown button has aria-haspopup", () => {
-    const html = readFileSync(path.join(DIST, "index.html"), "utf8");
-    expect(html).toContain("aria-haspopup=\"true\"");
-    expect(html).toContain(":aria-expanded");
-  });
-});
-
-describe("published gating in build output", () => {
-  it("every rendered content page matches a published content entry", () => {
-    const expectedPages = new Set(
-      contentFiles("pages")
-        .filter((p) => p.data.published !== "false")
-        .map((p) => `/${p.data.section || "historie"}/${p.slug}/`)
-    );
-    for (const route of expectedPages) {
-      const parts = route.split("/").filter(Boolean);
-      expect(existsSync(path.join(DIST, ...parts, "index.html"))).toBe(true);
-    }
+    expect(html).toContain('value="https://frosta-historielag.pages.dev/bli-medlem/?takk=1"');
   });
 });
