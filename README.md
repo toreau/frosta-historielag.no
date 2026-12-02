@@ -40,16 +40,9 @@ Alt innhold ligger i `src/content/<samling>/<navn>/index.md`, med bildene i samm
 bildeversjoner ved bygg; originalene committes bare én gang. Kartet over historiske steder bygger på kartdata fra
 Kartverket (CC BY 4.0).
 
-## Klynge-kopi
+## Container-bilde
 
-Statisk kopi deployes også til det lokale k8s-research-clusteret (kind + Skiperator +
-ArgoCD) som **referanseapp** for den sky-drevne GitOps-løypen: CI tester og invokerer den
-sentrale trusted reusable builder (`container-build-attest.yml`), som bygger ett arm64-bilde
-(`ghcr.io/toreau/frosta-historielag.no`, `main-<sha>`), genererer SLSA-provenance + SPDX-SBOM,
-og returnerer digesten. CI dispatcher `app-image-pushed` til k8s-research → promotion
-(sterk provenance-gate) → bump-PR → review → merge → ArgoCD auto-synker. Cluster-kopien er
-admission-enforced som valgt referanseapp: Sigstore Policy Controller krever attestasjon
-signert av trusted central `container-build-attest`-workflowen ved en godtatt
-builder-revisjon for referanse-image-scope (`ghcr.io/toreau/frosta-historielag.no**`) i
-namespace `frosta-historielag`. Produksjonen (Cloudflare) er uendret; Cloudflare-`functions/`
-er ikke med i cluster-kopien (statisk kun, Decap-admin uten innlogging).
+CI bygger på `main` også et container-bilde via den sentrale trusted reusable builderen
+(`container-build-attest.yml`): ett arm64-bilde (`ghcr.io/toreau/frosta-historielag.no`, `main-<sha>`) med
+SLSA-provenance og SPDX-SBOM, som deretter skannes for HIGH/CRITICAL-sårbarheter. Bildet ble tidligere deployet til
+k8s-research-klyngen; den er lagt ned (desember 2026), og dispatch-steget er fjernet. Produksjonen er Cloudflare Pages.
