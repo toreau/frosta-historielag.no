@@ -19,7 +19,18 @@ import Hero from "../components/Hero.astro";
 <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
 
 <script>
-  import { executeSearch } from "../lib/search";
+  import { createResultLink, executeSearch } from "../lib/search";
+
+  function homeLink(): HTMLDivElement {
+    const footer = document.createElement("div");
+    footer.className = "mt-10 text-center";
+    const link = document.createElement("a");
+    link.href = "/";
+    link.className = "btn-secondary";
+    link.textContent = "Gå til forsiden";
+    footer.append(link);
+    return footer;
+  }
 
   (async function () {
     const params = new URLSearchParams(window.location.search);
@@ -36,58 +47,39 @@ import Hero from "../components/Hero.astro";
 
     try {
       const items = await executeSearch(query, undefined);
-      if (!items.length) {
-        loadingEl.classList.add("hidden");
-        resultsEl.classList.remove("hidden");
-        resultsEl.innerHTML =
-          `<p class="text-center text-lg text-slate-500 italic">Ingen treff for «${query}»</p>
-           <div class="mt-8 text-center">
-             <a href="/" class="btn-secondary">Gå til forsiden</a>
-           </div>`;
-        return;
-      }
-
       loadingEl.classList.add("hidden");
       resultsEl.classList.remove("hidden");
 
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "text-center text-lg text-slate-500 italic";
+        empty.textContent = `Ingen treff for «${query}»`;
+        resultsEl.append(empty, homeLink());
+        return;
+      }
+
       const titleEl = document.createElement("h2");
-      titleEl.className =
-        "font-serif text-2xl font-bold text-forest-800 mb-2";
+      titleEl.className = "font-serif text-2xl font-bold text-forest-800 mb-2";
       titleEl.textContent = `Søk: ${query}`;
-      resultsEl.appendChild(titleEl);
 
       const countEl = document.createElement("p");
       countEl.className = "text-sm text-slate-500 mb-8";
       countEl.textContent = `${items.length} treff`;
-      resultsEl.appendChild(countEl);
 
       const list = document.createElement("div");
       list.className = "space-y-6";
-      list.innerHTML = items
-        .map(
-          (item) => `
-          <a href="${item.url}"
-            class="card block p-5 hover:border-forest-300 transition-colors no-underline"
-          >
-            <span class="block font-serif text-lg font-semibold text-forest-800">
-              ${item.title.replace(" — Frosta Historielag", "")}
-            </span>
-            <span class="mt-1 block text-sm text-slate-500">
-              ${item.excerpt}
-            </span>
-            <span class="mt-1.5 block text-xs text-forest-600">
-              ${item.url}
-            </span>
-          </a>`
-        )
-        .join("");
-      resultsEl.appendChild(list);
+      for (const item of items) {
+        list.append(
+          createResultLink(item, {
+            link: "card block p-5 hover:border-forest-300 transition-colors no-underline",
+            title: "block font-serif text-lg font-semibold text-forest-800",
+            excerpt: "mt-1 block text-sm text-slate-500",
+            url: "mt-1.5 block text-xs text-forest-600",
+          })
+        );
+      }
 
-      const footer = document.createElement("div");
-      footer.className = "mt-10 text-center";
-      footer.innerHTML =
-        '<a href="/" class="btn-secondary">Gå til forsiden</a>';
-      resultsEl.appendChild(footer);
+      resultsEl.append(titleEl, countEl, list, homeLink());
     } catch (err) {
       loadingEl.textContent = "Kunne ikke laste søk. Prøv igjen senere.";
       console.warn("Search page init failed:", err);

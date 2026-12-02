@@ -30,7 +30,7 @@
 <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
 
 <script>
-  import { executeSearch } from "../lib/search";
+  import { createResultLink, executeSearch } from "../lib/search";
 
   (async function () {
     const input = document.getElementById("search-input") as HTMLInputElement;
@@ -43,7 +43,7 @@
       clearTimeout(debounceTimer);
       const query = input.value.trim();
       if (query.length < 2) {
-        results.innerHTML = "";
+        results.replaceChildren();
         results.classList.add("hidden");
         return;
       }
@@ -52,28 +52,24 @@
 
     async function runSearch(query: string) {
       const items = await executeSearch(query, 8);
-      if (!items.length) {
-        results.innerHTML =
-          '<p class="px-4 py-3 text-sm text-slate-500 italic">Ingen treff</p>';
-        results.classList.remove("hidden");
-        return;
-      }
+      results.replaceChildren();
 
-      results.innerHTML = items
-        .map(
-          (item) => `
-        <a href="${item.url}"
-          class="block border-b border-slate-100 px-4 py-3 transition-colors hover:bg-cream-50 last:border-b-0"
-        >
-          <span class="block text-sm font-medium text-forest-700">
-            ${item.title.replace(" — Frosta Historielag", "")}
-          </span>
-          <span class="mt-0.5 block text-xs text-slate-500">
-            ${item.excerpt}
-          </span>
-        </a>`
-        )
-        .join("");
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "px-4 py-3 text-sm text-slate-500 italic";
+        empty.textContent = "Ingen treff";
+        results.append(empty);
+      } else {
+        for (const item of items) {
+          results.append(
+            createResultLink(item, {
+              link: "block border-b border-slate-100 px-4 py-3 transition-colors hover:bg-cream-50 last:border-b-0",
+              title: "block text-sm font-medium text-forest-700",
+              excerpt: "mt-0.5 block text-xs text-slate-500",
+            })
+          );
+        }
+      }
 
       results.classList.remove("hidden");
     }
