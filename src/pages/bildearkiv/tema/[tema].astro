@@ -1,0 +1,21 @@
+---
+import PhotoArchive from "../../../components/PhotoArchive.astro";
+import { getPhotos } from "../../../lib/content";
+import { byTheme, themeFacets } from "../../../lib/photos";
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+  return themeFacets(photos).map((facet) => ({
+    params: { tema: facet.key },
+    props: { theme: facet, photos: photos.filter(byTheme(facet.key)) },
+  }));
+}
+const { theme, photos } = Astro.props;
+---
+
+<PhotoArchive
+  title={theme.label}
+  description={`Historiske bilder fra Frosta: ${theme.label.toLowerCase()}.`}
+  photos={photos}
+  active={{ kind: "theme", key: theme.key }}
+/>

@@ -1,0 +1,71 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import site from "../../data/site.json";
+import { getPublished } from "../../lib/content";
+import { formatPrice } from "../../lib/format";
+import { crumbs, routes } from "../../lib/routes";
+
+export async function getStaticPaths() {
+  const categories = await getPublished("productCategories");
+  const products = await getPublished("products");
+  return categories.map((category) => ({
+    params: { kategori: category.id },
+    props: {
+      category,
+      products: products
+        .filter((p) => p.data.category === category.id)
+        .sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name, "nb")),
+    },
+  }));
+}
+const { category, products } = Astro.props;
+const { Content } = await render(category);
+const hasBody = Boolean(category.body?.trim());
+const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? category.data.title}`);
+---
+
+<Layout title={category.data.title} description={category.data.ingress} image={category.data.image} searchType="Produkt">
+  <PageHeader
+    title={category.data.title}
+    lead={category.data.ingress}
+    crumbs={crumbs({ label: "Produkter", href: routes.products() })}
+  />
+  <div class="wrap grid gap-12 pb-16">
+    {
+      (hasBody || category.data.offers.length > 0) && (
+        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          {hasBody && <div class="prose"><Content /></div>}
+          {category.data.offers.length > 0 && (
+            <aside class="self-start border-t-2 border-rust pt-4">
+              <h2 class="kicker">Tilbud</h2>
+              <ul class="mt-3 grid gap-2">
+                {category.data.offers.map((offer) => (
+                  <li class="flex justify-between gap-4 border-b border-rule pb-2">
+                    <span>{offer.label}</span>
+                    <span class="font-serif text-lg tabular-nums">{formatPrice(offer.price)}</span>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+        </div>
+      )
+    }
+    {
+      products.length > 0 ? (
+        <ul class="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {products.map((product) => <ProductCard product={product} />)}
+        </ul>
+      ) : (
+        <p><a class="btn btn-primary" href={`mailto:${site.email}?subject=${subject}`}>Bestill på e-post</a></p>
+      )
+    }
+    <p class="border-t border-rule pt-6 text-ink-soft">
+      Alt kan kjøpes på kontoret vårt på Tun, eller bestilles på <a class="link" href={`mailto:${site.email}`}>{site.email}</a>.
+      Vi sender gjerne det du ønsker å kjøpe.
+    </p>
+  </div>
+</Layout>

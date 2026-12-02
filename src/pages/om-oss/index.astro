@@ -1,0 +1,102 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ArchivePhoto from "../../components/ArchivePhoto.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import site from "../../data/site.json";
+import { getLanding, getPagesInSection, getPublished } from "../../lib/content";
+import { crumbs, routes } from "../../lib/routes";
+
+const page = await getLanding("om-oss");
+const { Content } = await render(page);
+const aboutPages = await getPagesInSection("om-oss");
+const honorary = aboutPages.filter((p) => p.data.kind === "aeresmedlem").sort((a, b) => a.data.title.localeCompare(b.data.title, "nb"));
+const otherPages = aboutPages.filter((p) => p.data.kind !== "aeresmedlem");
+const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.data.year);
+---
+
+<Layout title={page.data.title} description={page.data.ingress} searchType="Side">
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} />
+  <div class="wrap grid gap-12 pb-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="prose"><Content /></div>
+    {
+      page.data.image && (
+        <ArchivePhoto src={page.data.image} alt={page.data.imageAlt ?? ""} caption={page.data.imageCaption} sizes="320px" priority class="lg:mt-2" />
+      )
+    }
+  </div>
+
+  <section class="wrap section" aria-labelledby="aeresmedlemmer">
+    <SectionHead id="aeresmedlemmer" title="Æresmedlemmer" href={routes.aboutPage("heder-og-aere")} linkText="Heder og ære" />
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        honorary.map((member) => (
+          <li class="card border-t border-rule pt-4">
+            <p class="meta">Æresmedlem</p>
+            <h3 class="mt-1 text-h3"><a href={routes.aboutPage(member.id)}>{member.data.title}</a></h3>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6 text-small text-ink-soft">Utnevnt i forbindelse med historielagets 100-årsjubileum 16. mars 2024.</p>
+  </section>
+
+  <section class="wrap section pt-0" aria-labelledby="fra-jubileet">
+    <SectionHead id="fra-jubileet" title="Fra 100-årsjubileet" />
+    <ul class="grid gap-6 sm:grid-cols-2">
+      {
+        otherPages.map((p) => (
+          <li class="card border-t border-rule pt-4">
+            <h3 class="text-h3"><a href={routes.aboutPage(p.id)}>{p.data.title}</a></h3>
+            {p.data.ingress && <p class="mt-1 text-small text-ink-soft">{p.data.ingress}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="border-y border-rule bg-paper-sunk" aria-labelledby="styret">
+    <div class="wrap section grid gap-12 lg:grid-cols-2">
+      <div>
+        <SectionHead id="styret" title="Styret" />
+        <table class="w-full text-left">
+          <caption class="meta mb-3 text-left">Valgt på {site.boardElectedAt.charAt(0).toLowerCase() + site.boardElectedAt.slice(1)}</caption>
+          <thead class="sr-only"><tr><th scope="col">Rolle</th><th scope="col">Navn</th><th scope="col">Telefon</th></tr></thead>
+          <tbody>
+            {
+              site.board.map((m) => (
+                <tr class="border-t border-rule">
+                  <td class="py-2 pr-4 text-ink-soft">{m.role}</td>
+                  <th scope="row" class="py-2 pr-4 font-medium">{m.name}</th>
+                  <td class="py-2 text-right tabular-nums"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
+                </tr>
+              ))
+            }
+            {
+              site.boardDeputies.map((m) => (
+                <tr class="border-t border-rule">
+                  <td class="py-2 pr-4 text-ink-soft">Varamedlem</td>
+                  <th scope="row" class="py-2 pr-4 font-medium">{m.name}</th>
+                  <td class="py-2 text-right tabular-nums"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <SectionHead id="arsmeldinger" title="Årsmeldinger" href={routes.reports()} linkText="Alle årsmeldinger" />
+        <ul class="divide-y divide-rule border-y border-rule">
+          {
+            reports.map((r) => (
+              <li><a class="flex items-center justify-between py-3 no-underline hover:text-rust" href={routes.report(r.id)}><span>{r.data.title}</span><span aria-hidden="true">→</span></a></li>
+            ))
+          }
+        </ul>
+        <h2 class="kicker mt-10">Besøk oss</h2>
+        <p class="mt-2">{site.address}, {site.postalCode} {site.city}. {site.officeHours}.</p>
+      </div>
+    </div>
+  </section>
+</Layout>

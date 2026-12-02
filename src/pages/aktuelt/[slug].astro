@@ -1,0 +1,64 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ArchivePhoto from "../../components/ArchivePhoto.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import site from "../../data/site.json";
+import { getNews, getPlaces } from "../../lib/content";
+import { formatDate } from "../../lib/format";
+import { jsonLd } from "../../lib/jsonld";
+import { crumbs, routes } from "../../lib/routes";
+
+export async function getStaticPaths() {
+  return (await getNews()).map((item) => ({ params: { slug: item.id }, props: { item } }));
+}
+const { item } = Astro.props;
+const { Content } = await render(item);
+const { title, date, ingress, image, imageAlt, imageCaption, imageCredit } = item.data;
+const more = (await getNews()).filter((n) => n.id !== item.id).slice(0, 3);
+const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+const places = item.data.places.filter((id) => placeNames.has(id));
+---
+
+<Layout title={title} description={ingress} image={image} type="article" publishedTime={date} searchType="Nyhet">
+  <PageHeader
+    title={title}
+    kicker="Nyhet"
+    lead={ingress}
+    meta={formatDate(date)}
+    crumbs={crumbs({ label: "Aktuelt", href: routes.current() })}
+    width="narrow"
+  />
+  <article class="wrap-narrow grid gap-10 pb-12">
+    {image && <ArchivePhoto src={image} alt={imageAlt ?? ""} caption={imageCaption} credit={imageCredit} priority />}
+    <div class="prose"><Content /></div>
+    {
+      places.length > 0 && (
+        <p class="border-t-2 border-ink pt-4 text-small">
+          <span class="kicker">Sted:</span>{" "}
+          {places.map((id) => <a class="more mr-4" href={routes.place(id)}>{placeNames.get(id)}</a>)}
+        </p>
+      )
+    }
+  </article>
+  {
+    more.length > 0 && (
+      <aside class="wrap-narrow pb-16" aria-labelledby="flere">
+        <h2 id="flere" class="section-head text-h3">Flere nyheter</h2>
+        <div class="grid gap-5">{more.map((n) => <NewsCard item={n} showImage={false} />)}</div>
+      </aside>
+    )
+  }
+  <script
+    type="application/ld+json"
+    set:html={jsonLd({
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: title,
+      description: ingress,
+      datePublished: date,
+      publisher: { "@type": "Organization", name: site.name },
+    })}
+  />
+</Layout>

@@ -1,0 +1,51 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import EventItem from "../../components/EventItem.astro";
+import Icon from "../../components/ui/Icon.astro";
+import site from "../../data/site.json";
+import { getEvents, getLanding, getNews } from "../../lib/content";
+import { crumbs, routes } from "../../lib/routes";
+
+const page = await getLanding("aktuelt");
+const { Content } = await render(page);
+const { upcoming } = await getEvents();
+const news = await getNews();
+---
+
+<Layout title={page.data.title} description={page.data.ingress} searchType="Side">
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} />
+  <div class="wrap grid gap-x-14 gap-y-12 pb-16 lg:grid-cols-[1fr_1.5fr]">
+    <section aria-labelledby="kommende">
+      <SectionHead id="kommende" title="Kommende arrangementer" href={routes.events()} linkText="Alle arrangementer" />
+      {
+        upcoming.length > 0 && (
+          <ul data-upcoming data-empty-target="ingen-kommende">
+            {upcoming.map((event) => <EventItem event={event} />)}
+          </ul>
+        )
+      }
+      <p id="ingen-kommende" hidden={upcoming.length > 0} class="text-ink-soft">
+        Ingen kommende arrangementer akkurat nå. Følg med her – eller se
+        <a class="link" href={routes.events()}>tidligere arrangementer</a>.
+      </p>
+      <div class="mt-10 border-t-2 border-ink pt-4 text-small [&_p]:mt-2">
+        <h3 class="kicker">Har du en idé?</h3>
+        <Content />
+        <p><a class="link" href={`mailto:${site.email}`}>{site.email}</a></p>
+      </div>
+    </section>
+    <section aria-labelledby="nyheter">
+      <SectionHead id="nyheter" title="Nyheter" href={routes.rss()} linkText="RSS" />
+      <div class="grid gap-6">
+        {news.map((item) => <NewsCard item={item} headingLevel="h3" />)}
+      </div>
+      <p class="mt-8 text-small text-ink-soft">
+        <a class="link inline-flex items-center gap-1.5" href={routes.rss()}><Icon name="rss" size={16} /> Abonner på nyhetene (RSS)</a>
+      </p>
+    </section>
+  </div>
+</Layout>

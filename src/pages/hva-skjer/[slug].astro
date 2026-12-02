@@ -1,0 +1,64 @@
+---
+import { render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ArchivePhoto from "../../components/ArchivePhoto.astro";
+import DateLeaf from "../../components/DateLeaf.astro";
+import Icon from "../../components/ui/Icon.astro";
+import site from "../../data/site.json";
+import { getEvents, getPlaces } from "../../lib/content";
+import { formatDate, formatWeekday } from "../../lib/format";
+import { jsonLd } from "../../lib/jsonld";
+import { osloToUtc } from "../../lib/feeds";
+import { crumbs, routes } from "../../lib/routes";
+
+export async function getStaticPaths() {
+  return (await getEvents()).all.map((event) => ({ params: { slug: event.id }, props: { event } }));
+}
+const { event } = Astro.props;
+const { Content } = await render(event);
+const { title, date, endDate, startTime, endTime, location, place, ingress, image, imageAlt, imageCaption } = event.data;
+const placeName = place ? (await getPlaces()).find((p) => p.id === place)?.data.name : undefined;
+const when = `${formatWeekday(date)} ${formatDate(date)}${endDate ? ` – ${formatDate(endDate)}` : ""}`;
+const time = startTime ? `kl. ${startTime}${endTime ? `–${endTime}` : ""}` : undefined;
+---
+
+<Layout title={title} description={ingress ?? `${title}, ${when}.`} image={image} searchType="Arrangement">
+  <PageHeader
+    title={title}
+    kicker="Arrangement"
+    lead={ingress}
+    crumbs={crumbs({ label: "Aktuelt", href: routes.current() }, { label: "Hva skjer", href: routes.events() })}
+    width="narrow"
+  />
+  <article class="wrap-narrow grid gap-10 pb-16">
+    <div class="flex flex-wrap items-start gap-6 border-y border-rule py-5" data-event-end={endDate ?? date}>
+      <DateLeaf date={date} />
+      <dl class="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt class="meta pt-0.5">Når</dt>
+        <dd>{when}{time && `, ${time}`}</dd>
+        {location && (<><dt class="meta pt-0.5">Hvor</dt><dd>{location}</dd></>)}
+        {placeName && (<><dt class="meta pt-0.5">Sted</dt><dd><a class="link" href={routes.place(place!)}>{placeName}</a></dd></>)}
+      </dl>
+      <a class="btn btn-ghost" href={routes.eventCalendar(event.id)} download>
+        <Icon name="calendar" size={18} /> Legg til i kalender
+      </a>
+    </div>
+    {image && <ArchivePhoto src={image} alt={imageAlt ?? ""} caption={imageCaption} priority />}
+    <div class="prose"><Content /></div>
+  </article>
+  <script
+    type="application/ld+json"
+    set:html={jsonLd({
+      "@context": "https://schema.org",
+      "@type": "Event",
+      name: title,
+      description: ingress,
+      startDate: startTime ? osloToUtc(date, startTime).toISOString() : date,
+      ...(endDate && { endDate }),
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      ...(location && { location: { "@type": "Place", name: location, address: `${location}, ${site.city}` } }),
+      organizer: { "@type": "Organization", name: site.name, url: Astro.site?.href },
+    })}
+  />
+</Layout>

@@ -1,65 +1,28 @@
-import { defineCollection, z } from "astro:content";
+import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
+import * as schema from "./lib/content-schemas";
 
-const events = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/events" }),
-  schema: z.object({
-    title: z.string(),
-    date: z
-      .union([z.string(), z.date()])
-      .transform((val) =>
-        val instanceof Date ? val.toISOString().split("T")[0] : val
-      ),
-    time: z.string().optional(),
-    location: z.string().optional(),
-    image: z.string().optional(),
-    published: z.boolean().default(true),
+/**
+ * Every entry is a folder: src/content/<collection>/<slug>/index.md with its
+ * images next to it (Sveltia CMS stores uploads there). The glob loader
+ * strips the trailing /index, so the entry id is the folder name.
+ */
+const entries = (folder: string) => glob({ pattern: "*/index.md", base: `./src/content/${folder}` });
+
+export const collections = {
+  pages: defineCollection({ loader: entries("pages"), schema: ({ image }) => schema.pages(image) }),
+  news: defineCollection({ loader: entries("news"), schema: ({ image }) => schema.news(image) }),
+  events: defineCollection({ loader: entries("events"), schema: ({ image }) => schema.events(image) }),
+  photos: defineCollection({ loader: entries("photos"), schema: ({ image }) => schema.photos(image) }),
+  places: defineCollection({ loader: entries("places"), schema: ({ image }) => schema.places(image) }),
+  timeline: defineCollection({ loader: entries("timeline"), schema: ({ image }) => schema.timeline(image) }),
+  products: defineCollection({ loader: entries("products"), schema: ({ image }) => schema.products(image) }),
+  productCategories: defineCollection({
+    loader: entries("product-categories"),
+    schema: ({ image }) => schema.productCategories(image),
   }),
-});
-
-const products = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/products" }),
-  schema: z.object({
-    name: z.string(),
-    category: z.string(),
-    price: z.number(),
-    image: z.string().optional(),
-    published: z.boolean().default(true),
+  reports: defineCollection({
+    loader: glob({ pattern: "*.md", base: "./src/content/reports" }),
+    schema: schema.reports(),
   }),
-});
-
-const reports = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/reports" }),
-  schema: z.object({
-    title: z.string(),
-    year: z.number(),
-    date: z.string().optional(),
-    published: z.boolean().default(true),
-  }),
-});
-
-const gallery = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/gallery" }),
-  schema: z.object({
-    src: z.string(),
-    alt: z.string(),
-    caption: z.string().optional(),
-  }),
-});
-
-const pages = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/pages" }),
-  schema: z.object({
-    title: z.string(),
-    date: z
-      .union([z.string(), z.date()])
-      .transform((val) =>
-        val instanceof Date ? val.toISOString().split("T")[0] : val
-      )
-      .optional(),
-    section: z.string().default("historie"),
-    published: z.boolean().default(true),
-  }),
-});
-
-export const collections = { events, products, reports, gallery, pages };
+};

@@ -1,0 +1,29 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Timeline from "../../components/Timeline.astro";
+import { getPlaces, getTimeline } from "../../lib/content";
+import { crumbs, routes } from "../../lib/routes";
+
+const entries = await getTimeline();
+const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
+---
+
+<Layout
+  title="Tidslinje"
+  description="Frostas historie fra helleristningene ved Evenhus og Frostatinget til historielagets 100-årsjubileum."
+  searchType="Side"
+>
+  <PageHeader
+    title="Tidslinje"
+    lead="Frostas historie fra helleristningene ved Evenhus til i dag."
+    crumbs={crumbs({ label: "Historie", href: routes.history() })}
+    width="narrow"
+  />
+  <div class="wrap-narrow pb-16">
+    <Timeline entries={entries} placeNames={placeNames} />
+    <p class="meta mt-12 normal-case tracking-normal">
+      Hver hendelse er hentet fra historielagets egne tekster. Ser du en feil, eller vet du om noe som mangler? Ta kontakt.
+    </p>
+  </div>
+</Layout>

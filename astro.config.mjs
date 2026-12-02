@@ -78,6 +78,8 @@ export default defineConfig({
   },
 
   markdown: {
+    // No code in the content; Shiki's inline styles would clash with the CSP.
+    syntaxHighlight: false,
     // Norwegian text uses «» — keep typed quotes, but convert -- to – and ... to …
     processor: satteri({
       features: { smartPunctuation: { quotes: false, dashes: true, ellipses: true } },

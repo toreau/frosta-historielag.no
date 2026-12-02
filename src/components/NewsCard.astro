@@ -1,0 +1,29 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { routes } from "../lib/routes";
+import { formatDate } from "../lib/format";
+
+interface Props {
+  item: CollectionEntry<"news">;
+  headingLevel?: "h2" | "h3";
+  showImage?: boolean;
+}
+const { item, headingLevel: Heading = "h3", showImage = true } = Astro.props;
+const { title, date, ingress, image, imageAlt } = item.data;
+---
+
+<article class="card grid gap-4 border-t border-rule pt-5 sm:grid-cols-[1fr_auto]">
+  <div>
+    <p class="meta"><time datetime={date}>{formatDate(date)}</time></p>
+    <Heading class="mt-2 text-h3"><a href={routes.newsItem(item.id)}>{title}</a></Heading>
+    <p class="mt-2 text-ink-soft">{ingress}</p>
+  </div>
+  {
+    showImage && image && (
+      <div class="print w-28 self-start sm:w-36">
+        <Image src={image} alt={imageAlt ?? ""} width={288} class="aspect-[4/3] object-cover" />
+      </div>
+    )
+  }
+</article>

@@ -1,31 +1,12 @@
 ---
-import Layout from "../../layouts/Layout.astro";
-import Hero from "../../components/Hero.astro";
-import { getCollection } from "astro:content";
-import { renderMarkdown, getExcerpt } from "../../lib/markdown";
+import Article from "../../components/Article.astro";
+import { getPagesInSection } from "../../lib/content";
+import { crumbs, routes } from "../../lib/routes";
 
 export async function getStaticPaths() {
-  const allPages = await getCollection("pages");
-  const pages = allPages.filter((p) => p.data.section === "om-oss" && p.data.published);
-  return pages.map((p) => ({
-    params: { slug: p.id.replace(/\.md$/, "") },
-    props: { page: p },
-  }));
+  return (await getPagesInSection("om-oss")).map((page) => ({ params: { slug: page.id }, props: { page } }));
 }
-
 const { page } = Astro.props;
-const htmlContent = renderMarkdown(page.body);
 ---
 
-<Layout title={page.data.title} description={getExcerpt(page.body) || page.data.title + " — Frosta Historielag"}>
-  <Hero title={page.data.title} />
-
-  <section class="page-section">
-    <div class="container-wide max-w-3xl">
-      <article class="space-y-4 text-lg leading-relaxed text-slate-700" set:html={htmlContent} />
-      <div class="mt-12 border-t border-slate-200 pt-6">
-        <a href="/om-oss" class="text-sm font-medium text-forest-600 hover:text-forest-800 transition-colors">&larr; Tilbake til Om oss</a>
-      </div>
-    </div>
-  </section>
-</Layout>
+<Article entry={page} crumbs={crumbs({ label: "Om oss", href: routes.about() })} searchType="Artikkel" />

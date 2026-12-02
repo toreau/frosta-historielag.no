@@ -1,0 +1,32 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import { getPublished } from "../../lib/content";
+import { crumbs, routes } from "../../lib/routes";
+
+const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.data.year);
+const years = reports.map((r) => r.data.year);
+const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "";
+---
+
+<Layout title="Årsmeldinger" description={`Frosta Historielags årsmeldinger ${span}.`} searchType="Side">
+  <PageHeader
+    title="Årsmeldinger"
+    lead="Årsmeldingene gir et sammendrag av aktiviteten i laget og legges fram på årsmøtet hvert år."
+    crumbs={crumbs({ label: "Om oss", href: routes.about() })}
+    width="narrow"
+  />
+  <div class="wrap-narrow pb-16">
+    <ul class="divide-y divide-rule border-y border-rule">
+      {
+        reports.map((r) => (
+          <li class="card py-4">
+            <h2 class="text-h3"><a href={routes.report(r.id)}>{r.data.title}</a></h2>
+            <p class="meta mt-1">Legges fram på årsmøtet {r.data.year + 1}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-8 text-ink-soft">Årsmeldingene finnes også i trykt format. Ta kontakt for eldre utgaver.</p>
+  </div>
+</Layout>

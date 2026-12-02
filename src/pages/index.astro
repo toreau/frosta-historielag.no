@@ -1,165 +1,186 @@
 ---
+import { render } from "astro:content";
+import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-import Hero from "../components/Hero.astro";
-import EventCard from "../components/EventCard.astro";
-import CallToAction from "../components/CallToAction.astro";
+import ArchivePhoto from "../components/ArchivePhoto.astro";
+import SectionHead from "../components/SectionHead.astro";
+import NewsCard from "../components/NewsCard.astro";
+import EventItem from "../components/EventItem.astro";
+import FrostaMap from "../components/FrostaMap.astro";
+import MembershipBand from "../components/MembershipBand.astro";
 import site from "../data/site.json";
-import { getCollection } from "astro:content";
-import { getExcerpt } from "../lib/markdown";
+import { getEvents, getLanding, getNews, getPhotos, getPlaces, getPublished, getTimeline } from "../lib/content";
+import { osloToday, yearLabel } from "../lib/format";
+import { photoDate, photoOfTheMonth } from "../lib/photos";
+import { routes } from "../lib/routes";
 
-const today = new Date().toISOString().split("T")[0];
-
-const allEvents = await getCollection("events", ({ data }) => data.published);
-const upcomingEvents = allEvents
-  .filter((e) => e.data.date >= today)
-  .sort((a, b) => a.data.date.localeCompare(b.data.date))
-  .slice(0, 2);
+const page = await getLanding("forside");
+const { Content } = await render(page);
+const { upcoming } = await getEvents();
+const news = (await getNews()).slice(0, 3);
+const photos = await getPhotos();
+const today = osloToday();
+const featured = photoOfTheMonth(photos, today);
+const strip = featured ? photos.filter((p) => p.id !== featured.id).slice(0, 4) : [];
+const places = await getPlaces();
+const placeNames = new Map(places.map((p) => [p.id, p.data.name]));
+const mapPlaces = places
+  .filter((p) => p.data.showOnMap && p.data.location)
+  .map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }));
+const timeline = await getTimeline();
+const milestones = ["frostatinget", "tautra-kloster", "historielaget-stiftes", "logtun-gjenapnes", "hundrearsjubileet"]
+  .map((id) => timeline.find((t) => t.id === id))
+  .filter((t) => t !== undefined);
+const categories = (await getPublished("productCategories")).sort((a, b) => a.data.order - b.data.order);
+// Seasonal: the calendar first in the Christmas season.
+const isChristmas = ["11", "12"].includes(today.slice(5, 7));
+const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["frostabokene", "frostabasen", "kalender"])
+  .map((id) => categories.find((c) => c.id === id))
+  .filter((c) => c !== undefined);
 ---
 
-<Layout title="Hjem" description={site.tagline}>
-  <Hero image="/images/tinghaugen-1945-upscaled.jpg" />
-
-  <section class="page-section">
-    <div class="container-wide">
-      <div class="grid gap-6 md:grid-cols-3">
-        <a href="/bli-medlem" class="card group block p-0 overflow-hidden">
-          <div class="flex items-center gap-4 p-6">
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-serif text-xl font-semibold text-forest-800">Bli medlem</h3>
-              <p class="mt-1 text-sm text-slate-500">Enkeltmedlem kr {site.membership.single},- &bull; Familie kr {site.membership.family},-</p>
-            </div>
-          </div>
-          <div class="border-t border-slate-100 bg-cream-50 px-6 py-3 text-sm font-medium text-forest-600 group-hover:text-forest-800 transition-colors">
-            Meld deg inn &rarr;
-          </div>
-        </a>
-
-        <a href="/produkter" class="card group block p-0 overflow-hidden">
-          <div class="flex items-center gap-4 p-6">
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-forest-100 text-forest-600">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-serif text-xl font-semibold text-forest-800">Kjøp produkter</h3>
-              <p class="mt-1 text-sm text-slate-500">Frostabøkene, Frostabasen, kalender, smykker</p>
-            </div>
-          </div>
-          <div class="border-t border-slate-100 bg-cream-50 px-6 py-3 text-sm font-medium text-forest-600 group-hover:text-forest-800 transition-colors">
-            Se alle produkter &rarr;
-          </div>
-        </a>
-
-        <a href="/slekt" class="card group block p-0 overflow-hidden">
-          <div class="flex items-center gap-4 p-6">
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-sepia-light/30 text-sepia">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <div>
-              <h3 class="font-serif text-xl font-semibold text-forest-800">Slektsgransking</h3>
-              <p class="mt-1 text-sm text-slate-500">Finn dine røtter &mdash; Frostabasen, kurs og kilder</p>
-            </div>
-          </div>
-          <div class="border-t border-slate-100 bg-cream-50 px-6 py-3 text-sm font-medium text-forest-600 group-hover:text-forest-800 transition-colors">
-            Start slektsgransking &rarr;
-          </div>
-        </a>
+<Layout title={site.name} fullTitle={`${site.name} – ${site.tagline}`} description={page.data.ingress}>
+  <section class="wrap grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
+    <div>
+      <h1 class="kicker">{site.name} · stiftet {site.founded}</h1>
+      <p class="display mt-4">{page.data.title}</p>
+      {page.data.ingress && <p class="lead mt-6 max-w-[42ch]">{page.data.ingress}</p>}
+      <div class="mt-4 max-w-[52ch] text-ink-soft [&_p]:mt-3"><Content /></div>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href={routes.history()} class="btn btn-primary">Utforsk historien</a>
+        <a href={routes.photos()} class="btn btn-ghost">Se bildearkivet</a>
       </div>
     </div>
+    {
+      page.data.image && (
+        <ArchivePhoto
+          src={page.data.image}
+          alt={page.data.imageAlt ?? ""}
+          caption={page.data.imageCaption}
+          priority
+          sizes="(min-width: 1024px) 560px, 100vw"
+          class="lg:rotate-[0.6deg]"
+        />
+      )
+    }
   </section>
 
-  <section class="bg-cream-100 page-section">
-    <div class="container-wide">
-      <div class="flex items-center justify-between mb-10">
-        <h2 class="font-serif text-3xl font-bold text-forest-800">Hva skjer</h2>
-        <a href="/hva-skjer" class="text-sm font-medium text-forest-600 hover:text-forest-800 transition-colors">
-          Se alle arrangementer &rarr;
-        </a>
+  <section class="wrap section pt-0" aria-labelledby="aktuelt">
+    <SectionHead id="aktuelt" title="Aktuelt" href={routes.current()} linkText="Alt som er aktuelt" />
+    <div class="grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <h3 class="kicker">Kommende arrangementer</h3>
+        {
+          upcoming.length > 0 ? (
+            <ul data-upcoming data-empty-target="ingen-arrangementer" class="mt-2">
+              {upcoming.slice(0, 2).map((event) => <EventItem event={event} />)}
+            </ul>
+          ) : null
+        }
+        <p id="ingen-arrangementer" hidden={upcoming.length > 0} class="mt-3 border-t border-rule pt-4 text-ink-soft">
+          Ingen kommende arrangementer akkurat nå. <a class="link" href={routes.events()}>Se tidligere arrangementer</a>.
+        </p>
       </div>
-      <div class="grid gap-6 md:grid-cols-2">
-        {upcomingEvents.length > 0 ? (
-          upcomingEvents.map((event) => (
-            <EventCard
-              title={event.data.title}
-              date={event.data.date}
-              time={event.data.time}
-              location={event.data.location}
-              description={getExcerpt(event.body, 180)}
-              image={event.data.image}
-            />
-          ))
-        ) : (
-          <div class="md:col-span-2 text-center py-8">
-            <p class="text-lg text-slate-500 italic">Ingen kommende arrangementer akkurat nå.</p>
-            <p class="mt-1 text-slate-500">Følg med her for oppdateringer!</p>
-          </div>
-        )}
-      </div>
-    </div>
-  </section>
-
-  <section class="page-section">
-    <div class="container-wide">
-      <div class="grid gap-12 md:grid-cols-2">
-        <div>
-          <h2 class="font-serif text-3xl font-bold text-forest-800">Besøk oss</h2>
-          <p class="mt-4 text-lg leading-relaxed text-slate-600">
-            Vi holder til på <strong>Tun, Frostavegen 1722, 7633 Frosta</strong>.
-          </p>
-          <div class="mt-4 space-y-2 text-slate-600">
-            <div class="flex items-start gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mt-0.5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span><strong>Åpent:</strong> {site.officeHours}</span>
-            </div>
-            <div class="flex items-start gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mt-0.5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
-              <a href={`tel:${site.phone}`} class="hover:text-forest-600 transition-colors">{site.phone}</a>
-            </div>
-            <div class="flex items-start gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mt-0.5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <a href={`mailto:${site.email}`} class="hover:text-forest-600 transition-colors break-all">{site.email}</a>
-            </div>
-          </div>
-          <div class="mt-6">
-            <a href={`mailto:${site.email}`} class="btn-secondary text-sm">
-              Ta kontakt
-            </a>
-          </div>
-        </div>
-
-        <div>
-          <h2 class="font-serif text-3xl font-bold text-forest-800">Om Frosta Historielag</h2>
-          <p class="mt-4 text-lg leading-relaxed text-slate-600">
-            Frosta Historielag ble stiftet <strong>9. mars 1924</strong> og har i over 100 år arbeidet for å ta vare på og formidle Frostas rike historie. Vi gir ut bøker, arrangerer kurs og foredrag, driver slektsgransking og forvalter et stort arkiv av fotografier og dokumenter.
-          </p>
-          <div class="mt-6">
-            <a href="/om-oss" class="btn-secondary text-sm">
-              Les mer om oss &rarr;
-            </a>
-          </div>
+      <div>
+        <h3 class="kicker">Siste nytt</h3>
+        <div class="mt-2 grid gap-5">
+          {news.map((item) => <NewsCard item={item} headingLevel="h3" />)}
         </div>
       </div>
     </div>
   </section>
 
-  <CallToAction
-    heading="Bli medlem i dag"
-    body="Støtt arbeidet med å ta vare på Frostas historie. Som medlem får du årboka, medlemsnytt og invitasjoner til arrangementer."
-    buttons={[{ href: "/bli-medlem", label: "Bli medlem" }]}
-    showPrices
-  />
+  {
+    featured && (
+      <section class="border-y border-rule bg-paper-sunk" aria-labelledby="fra-arkivet">
+        <div class="wrap section">
+          <SectionHead id="fra-arkivet" title="Fra arkivet" href={routes.photos()} linkText="Til bildearkivet" />
+          <div class="grid items-start gap-10 md:grid-cols-[1.3fr_1fr]">
+            <a href={routes.photo(featured.id)} class="block no-underline">
+              <ArchivePhoto
+                src={featured.data.image}
+                alt={featured.data.alt}
+                caption={featured.data.title}
+                meta={["Månedens bilde", photoDate(featured.data)].filter(Boolean).join(" · ")}
+                transition={featured.id}
+                sizes="(min-width: 768px) 560px, 100vw"
+              />
+            </a>
+            <div>
+              <p class="lead">
+                Historielaget har skannet rundt 28 000 bilder. Hver måned løfter vi fram ett av dem.
+              </p>
+              <ul class="mt-6 grid grid-cols-2 gap-4">
+                {strip.map((photo) => (
+                  <li class="card">
+                    <div class="print">
+                      <Image
+                        src={photo.data.image}
+                        alt={photo.data.alt}
+                        width={320}
+                        class="aspect-[4/3] object-cover"
+                        data-vt={`photo-${photo.id}`}
+                      />
+                    </div>
+                    <h3 class="mt-2 font-serif text-sm leading-snug font-normal italic">
+                      <a href={routes.photo(photo.id)}>{photo.data.title}</a>
+                    </h3>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="wrap section" aria-labelledby="historien">
+    <SectionHead id="historien" title="Frosta gjennom tidene" href={routes.history()} linkText="Til historiesidene" />
+    <div class="grid gap-12 lg:grid-cols-2">
+      <div>
+        <ol class="border-l-2 border-rule">
+          {
+            milestones.map((m) => (
+              <li class="relative pb-6 pl-6 last:pb-0">
+                <span class="absolute top-1.5 -left-[7px] h-3 w-3 rounded-full border-2 border-paper bg-rust" aria-hidden="true" />
+                <p class="font-serif text-xl leading-none text-rust tabular-nums">{m.data.label ?? yearLabel(m.data.year, m.data.approx)}</p>
+                <p class="mt-1 font-medium">{m.data.title}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <a href={routes.timeline()} class="btn btn-ghost mt-8">Se hele tidslinjen</a>
+      </div>
+      <div>
+        <FrostaMap places={mapPlaces} hrefFor={(id) => routes.place(id)} />
+        <p class="mt-4">
+          <a href={routes.places()} class="more">Utforsk de historiske stedene</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section pt-0" aria-labelledby="utgivelser">
+    <SectionHead id="utgivelser" title="Utgivelser" href={routes.products()} linkText="Alle produkter" />
+    <ul class="grid gap-8 sm:grid-cols-3">
+      {
+        highlighted.map((c) => (
+          <li class="card">
+            {c.data.image && (
+              <div class="print mb-4 inline-block">
+                <Image src={c.data.image} alt={c.data.imageAlt ?? ""} width={280} class="max-h-48 w-auto" />
+              </div>
+            )}
+            <h3 class="text-h3">
+              <a href={routes.productCategory(c.id)}>{c.data.title}</a>
+            </h3>
+            <p class="mt-2 text-ink-soft">{c.data.ingress}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <MembershipBand />
 </Layout>

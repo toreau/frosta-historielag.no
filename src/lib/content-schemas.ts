@@ -1,0 +1,272 @@
+/**
+ * Content schemas, shared by src/content.config.ts, the CMS config and the
+ * test suite. No `astro:content` import here: Astro passes in its `image()`
+ * helper, and tests pass a stub, so the same rules run everywhere.
+ */
+import { z } from "astro/zod";
+
+/** Astro's `image()` helper (or a stand-in that accepts a file name). */
+export type ImageHelper = () => z.ZodType;
+
+// The CMS can save empty optional fields as "" or null; treat both as absent.
+const blank = (value: unknown) => (value === "" || value === null ? undefined : value);
+const opt = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.optional());
+const list = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" || value === null ? [] : value), z.array(schema).default([]));
+
+/** YAML dates arrive as Date objects or strings; store them as `YYYY-MM-DD`. */
+export const isoDate = z
+  .union([z.date(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dato må ha formen ÅÅÅÅ-MM-DD")])
+  .transform((value) => (typeof value === "string" ? value : value.toISOString().slice(0, 10)));
+
+/** «18:00» (also accepts «18.00»). */
+const clock = z
+  .string()
+  .regex(/^([01]\d|2[0-3])[:.][0-5]\d$/, "Klokkeslett må ha formen TT:MM")
+  .transform((value) => value.replace(".", ":"));
+
+/** Entry ids used for cross-references (lowercase ASCII, hyphens). */
+export const slugId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Ugyldig id");
+
+const published = z.boolean().default(true);
+const order = z.number().int().default(100);
+
+/** Frosta's bounding box, generously: catches swapped or mistyped coordinates. */
+const FROSTA = { minLat: 63.45, maxLat: 63.75, minLon: 10.4, maxLon: 11.1 };
+
+/** A map point as saved by the CMS map field: a GeoJSON Point string. */
+const point = z.string().transform((value, ctx) => {
+  try {
+    const geo = JSON.parse(value);
+    const [lon, lat] = geo?.coordinates ?? [];
+    if (geo?.type === "Point" && typeof lat === "number" && typeof lon === "number") {
+      if (lat < FROSTA.minLat || lat > FROSTA.maxLat || lon < FROSTA.minLon || lon > FROSTA.maxLon) {
+        ctx.addIssue({ code: "custom", message: "Kartpunktet ligger utenfor Frosta" });
+        return z.NEVER;
+      }
+      return { lat, lon };
+    }
+  } catch {
+    // fall through
+  }
+  ctx.addIssue({ code: "custom", message: "Ugyldig kartpunkt (forventet GeoJSON Point)" });
+  return z.NEVER;
+});
+
+// ---------- Vocabularies ----------
+
+export const SECTIONS = ["historie", "om-oss", "landing"] as const;
+export const ABOUT_KINDS = ["side", "aeresmedlem"] as const;
+
+/** Fixed pages whose text lives in the `pages` collection (section: landing). */
+export const LANDING_PAGES = [
+  "forside",
+  "historie",
+  "bildearkiv",
+  "aktuelt",
+  "slekt",
+  "produkter",
+  "om-oss",
+  "bli-medlem",
+  "personvern",
+] as const;
+
+export const THEMES = {
+  portretter: "Portretter",
+  "grupper-og-lag": "Grupper og lag",
+  "gardsliv-og-arbeid": "Gårdsliv og arbeid",
+  "sjo-og-kai": "Sjø og kai",
+  landskap: "Landskap",
+  kirke: "Kirke",
+  skole: "Skole",
+  bygninger: "Bygninger",
+  fritid: "Fritid",
+  krigen: "Krigen",
+  historielaget: "Historielaget",
+} as const;
+export type ThemeId = keyof typeof THEMES;
+const THEME_IDS = Object.keys(THEMES) as [ThemeId, ...ThemeId[]];
+
+export const PLACE_TYPES = {
+  kulturminne: "Kulturminne",
+  kirke: "Kirke",
+  gard: "Gård",
+  grend: "Grend",
+  kai: "Kai og havn",
+  skole: "Skole",
+  natur: "Natur",
+  bygning: "Bygning",
+  annet: "Annet",
+} as const;
+const PLACE_TYPE_IDS = Object.keys(PLACE_TYPES) as [keyof typeof PLACE_TYPES, ...(keyof typeof PLACE_TYPES)[]];
+
+// ---------- Shared field groups ----------
+
+const media = (image: ImageHelper) => ({
+  image: opt(image()),
+  imageAlt: opt(z.string().min(3)),
+  imageCaption: opt(z.string()),
+  imageCredit: opt(z.string()),
+});
+
+/** An image needs a text alternative for screen readers. */
+function requireAlt(data: { image?: unknown; imageAlt?: string }, ctx: z.RefinementCtx) {
+  if (data.image && !data.imageAlt) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["imageAlt"],
+      message: "Bildet mangler alternativ tekst (imageAlt)",
+    });
+  }
+}
+
+// ---------- Collections ----------
+
+export const pages = (image: ImageHelper) =>
+  z
+    .object({
+      title: z.string().min(2),
+      ingress: opt(z.string()),
+      section: z.enum(SECTIONS),
+      kind: z.enum(ABOUT_KINDS).default("side"),
+      /** Date an honorary member was appointed. */
+      appointed: opt(isoDate),
+      /** Loose date for articles: «2021», «2023-12» or a full date. */
+      date: opt(z.union([isoDate, z.string().regex(/^\d{4}(-\d{2})?$/)])),
+      order,
+      ...media(image),
+      youtube: opt(z.object({ id: z.string().regex(/^[\w-]{11}$/), title: z.string() })),
+      facts: list(z.object({ value: z.string(), label: z.string() })),
+      places: list(slugId),
+      published,
+    })
+    .superRefine(requireAlt);
+
+export const news = (image: ImageHelper) =>
+  z
+    .object({
+      title: z.string().min(2),
+      date: isoDate,
+      ingress: z.string().min(10).max(400),
+      ...media(image),
+      places: list(slugId),
+      published,
+    })
+    .superRefine(requireAlt);
+
+export const events = (image: ImageHelper) =>
+  z
+    .object({
+      title: z.string().min(2),
+      date: isoDate,
+      endDate: opt(isoDate),
+      startTime: opt(clock),
+      endTime: opt(clock),
+      location: opt(z.string()),
+      place: opt(slugId),
+      ingress: opt(z.string().max(400)),
+      ...media(image),
+      published,
+    })
+    .superRefine(requireAlt);
+
+export const photos = (image: ImageHelper) =>
+  z
+    .object({
+      title: z.string().min(2),
+      image: image(),
+      alt: z.string().min(3),
+      year: opt(z.number().int().min(1800).max(2100)),
+      yearEnd: opt(z.number().int().min(1800).max(2100)),
+      approx: z.boolean().default(false),
+      /** Set when only the decade is known (otherwise derived from `year`). */
+      decade: opt(z.number().int().multipleOf(10)),
+      /** Free-text dating shown as is, e.g. «før 1914», «tidlig 1950-tall». */
+      dateText: opt(z.string()),
+      places: list(slugId),
+      themes: list(z.enum(THEME_IDS)),
+      photographer: opt(z.string()),
+      source: opt(z.string()),
+      featured: z.boolean().default(false),
+      order,
+      published,
+    })
+    .transform((data) => ({
+      ...data,
+      decade: data.decade ?? (data.year ? Math.floor(data.year / 10) * 10 : undefined),
+    }));
+
+export const places = (image: ImageHelper) =>
+  z
+    .object({
+      name: z.string().min(2),
+      subtitle: opt(z.string()),
+      type: z.enum(PLACE_TYPE_IDS),
+      location: opt(point),
+      /** Where the coordinate comes from (e.g. Kartverket stedsnavn). */
+      locationSource: opt(z.string()),
+      showOnMap: z.boolean().default(false),
+      period: opt(z.string()),
+      summary: opt(z.string().max(320)),
+      ...media(image),
+      order,
+      published,
+    })
+    .superRefine(requireAlt)
+    .superRefine((data, ctx) => {
+      if (data.showOnMap && !data.location) {
+        ctx.addIssue({ code: "custom", path: ["location"], message: "Steder som vises på kartet må ha et kartpunkt" });
+      }
+    });
+
+export const timeline = (image: ImageHelper) =>
+  z
+    .object({
+      /** Negative years are before Christ. */
+      year: z.number().int().min(-10000).max(2100),
+      yearEnd: opt(z.number().int().min(-10000).max(2100)),
+      approx: z.boolean().default(false),
+      /** Overrides the generated year label, e.g. «1500-tallet». */
+      label: opt(z.string()),
+      title: z.string().min(2),
+      place: opt(slugId),
+      link: opt(z.string().regex(/^\//, "Lenken må starte med /")),
+      /** Every fact cites where it comes from. */
+      source: z.string().min(3),
+      ...media(image),
+      published,
+    })
+    .superRefine(requireAlt);
+
+export const productCategories = (image: ImageHelper) =>
+  z
+    .object({
+      title: z.string().min(2),
+      ingress: z.string().min(10),
+      order,
+      ...media(image),
+      offers: list(z.object({ label: z.string(), price: z.number().int().positive() })),
+      orderSubject: opt(z.string()),
+    })
+    .superRefine(requireAlt);
+
+export const products = (image: ImageHelper) =>
+  z
+    .object({
+      name: z.string().min(2),
+      category: slugId,
+      /** Whole kroner; leave out for «Pris på forespørsel». */
+      price: opt(z.number().int().positive()),
+      order,
+      ...media(image),
+      published,
+    })
+    .superRefine(requireAlt);
+
+export const reports = () =>
+  z.object({
+    title: z.string().min(2),
+    year: z.number().int().min(1924).max(2100),
+    meetingDate: opt(isoDate),
+    published,
+  });

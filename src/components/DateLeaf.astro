@@ -1,0 +1,17 @@
+---
+/** A calendar leaf: weekday, day and month for an event date. */
+import { parseIsoDate } from "../lib/format";
+
+interface Props {
+  date: string;
+}
+const date = parseIsoDate(Astro.props.date);
+const day = date.getUTCDate();
+const month = new Intl.DateTimeFormat("nb-NO", { month: "short", timeZone: "UTC" }).format(date).replace(".", "");
+const year = date.getUTCFullYear();
+---
+
+<div class="w-16 shrink-0 border-t-2 border-rust pt-1 text-center" aria-hidden="true">
+  <span class="block font-serif text-4xl leading-none font-medium tabular-nums">{day}</span>
+  <span class="meta block">{month} {year}</span>
+</div>

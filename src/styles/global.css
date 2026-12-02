@@ -566,3 +566,12 @@
     word-break: break-all;
   }
 }
+
+/* ---------- Shared-element morph between photo thumbnail and photo page ---------- */
+/* Typed attr() keeps names out of inline styles (strict CSP); unsupported
+   browsers simply fall back to the page cross-fade. */
+@supports (view-transition-name: attr(data-vt type(<custom-ident>))) {
+  [data-vt] {
+    view-transition-name: attr(data-vt type(<custom-ident>));
+  }
+}

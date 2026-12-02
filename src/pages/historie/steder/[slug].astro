@@ -1,0 +1,116 @@
+---
+import { render } from "astro:content";
+import Layout from "../../../layouts/Layout.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import ArchivePhoto from "../../../components/ArchivePhoto.astro";
+import PhotoTile from "../../../components/PhotoTile.astro";
+import SectionHead from "../../../components/SectionHead.astro";
+import Icon from "../../../components/ui/Icon.astro";
+import { getPhotos, getPlaces, getTimeline } from "../../../lib/content";
+import { PLACE_TYPES } from "../../../lib/content-schemas";
+import { yearLabel } from "../../../lib/format";
+import { norgeskartUrl } from "../../../lib/geo";
+import { jsonLd } from "../../../lib/jsonld";
+import { crumbs, routes } from "../../../lib/routes";
+
+export async function getStaticPaths() {
+  return (await getPlaces()).map((place) => ({ params: { slug: place.id }, props: { place } }));
+}
+
+const { place } = Astro.props;
+const { Content } = await render(place);
+const hasBody = Boolean(place.body?.trim());
+const { name, subtitle, type, location, locationSource, period, summary, image, imageAlt, imageCaption, imageCredit } = place.data;
+const photos = (await getPhotos()).filter((p) => p.data.places.includes(place.id));
+const events = (await getTimeline()).filter((t) => t.data.place === place.id);
+---
+
+<Layout title={name} description={summary ?? `${name} – historisk sted på Frosta.`} image={image} type="article" searchType="Sted">
+  <PageHeader
+    title={name}
+    kicker={subtitle ?? PLACE_TYPES[type]}
+    lead={summary}
+    crumbs={crumbs({ label: "Historie", href: routes.history() }, { label: "Steder", href: routes.places() })}
+  />
+  <div class="wrap grid gap-12 pb-16 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="min-w-0">
+      {
+        image && (
+          <ArchivePhoto src={image} alt={imageAlt ?? ""} caption={imageCaption} credit={imageCredit} priority class="mb-10" />
+        )
+      }
+      {
+        hasBody ? (
+          <div class="prose dropcap">
+            <Content />
+          </div>
+        ) : (
+          <p class="text-ink-soft">
+            Vi har foreløpig lite stoff om {name}. Vet du noe om stedet, eller har du bilder? Ta gjerne kontakt.
+          </p>
+        )
+      }
+    </div>
+    <aside class="grid content-start gap-8">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t-2 border-ink pt-4">
+        <dt class="meta pt-0.5">Type</dt>
+        <dd>{PLACE_TYPES[type]}</dd>
+        {
+          period && (
+            <>
+              <dt class="meta pt-0.5">Periode</dt>
+              <dd>{period}</dd>
+            </>
+          )
+        }
+      </dl>
+      {
+        location && (
+          <p class="grid gap-1">
+            <a class="link inline-flex items-center gap-2 font-medium" href={norgeskartUrl(location.lat, location.lon)} rel="external">
+              <Icon name="pin" size={18} /> Åpne i Norgeskart
+            </a>
+            {locationSource && <span class="meta normal-case tracking-normal">Kilde: {locationSource}</span>}
+          </p>
+        )
+      }
+      {
+        events.length > 0 && (
+          <div>
+            <h2 class="kicker">På tidslinjen</h2>
+            <ol class="mt-3 grid gap-3">
+              {events.map((e) => (
+                <li>
+                  <a class="link" href={`${routes.timeline()}#${e.id}`}>
+                    <span class="font-serif text-rust tabular-nums">{e.data.label ?? yearLabel(e.data.year, e.data.approx)}</span>{" "}
+                    {e.data.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+  {
+    photos.length > 0 && (
+      <section class="wrap section pt-0" aria-labelledby="bilder">
+        <SectionHead id="bilder" title={`Bilder fra ${name}`} href={routes.photosByPlace(place.id)} linkText="Se i bildearkivet" />
+        <ul class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+          {photos.slice(0, 8).map((photo) => <PhotoTile photo={photo} />)}
+        </ul>
+      </section>
+    )
+  }
+  <script
+    type="application/ld+json"
+    set:html={jsonLd({
+      "@context": "https://schema.org",
+      "@type": type === "kirke" ? "Church" : "LandmarksOrHistoricalBuildings",
+      name,
+      description: summary,
+      ...(location && { geo: { "@type": "GeoCoordinates", latitude: location.lat, longitude: location.lon } }),
+    })}
+  />
+</Layout>
