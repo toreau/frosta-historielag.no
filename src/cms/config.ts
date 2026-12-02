@@ -10,6 +10,7 @@
  * docs/cms-oppsett.md.
  */
 import { ABOUT_KINDS, PLACE_TYPES, THEMES } from "../lib/content-schemas";
+import { WIKIPEDIA_URL } from "../lib/wikipedia";
 
 export const REPO = "toreau/frosta-historielag.no";
 
@@ -58,6 +59,20 @@ const order: Field = {
   required: false,
   hint: "Lavere tall vises først.",
 };
+/** A Wikipedia article whose text is shown with the entry (fetched by `npm run wikipedia`). */
+const wikipedia = (hint = ""): Field => ({
+  name: "wikipedia",
+  label: "Wikipedia-artikkel",
+  widget: "string",
+  required: false,
+  hint:
+    "Lenke til artikkelen på norsk Wikipedia, f.eks. https://no.wikipedia.org/wiki/Logtun_kirke. " +
+    "Legg til #Seksjon for bare ingressen og én seksjon (f.eks. …/wiki/Frosta#Historie). " +
+    "Teksten vises når den er hentet inn og godkjent (se redaktørveiledningen)." +
+    (hint ? ` ${hint}` : ""),
+  pattern: [WIKIPEDIA_URL.source, "Lim inn lenken til en artikkel på no.wikipedia.org eller nn.wikipedia.org"],
+});
+
 const body = (label = "Tekst", required = false): Field => ({
   name: "body",
   label,
@@ -223,6 +238,7 @@ export function cmsConfig(siteUrl: string) {
           { name: "period", label: "Periode", widget: "string", required: false, hint: "F.eks. «ca. 900 – 1500-tallet»." },
           { name: "summary", label: "Kort beskrivelse", widget: "text", required: false },
           ...imageFields(),
+          wikipedia(),
           order,
           published,
           body(),
@@ -283,6 +299,7 @@ export function cmsConfig(siteUrl: string) {
             ],
           },
           ...imageFields(),
+          wikipedia(),
           order,
           published,
           body(),
@@ -327,6 +344,7 @@ export function cmsConfig(siteUrl: string) {
           { ...title(), hint: "På forsiden kan du utheve ett ord med *stjerner* rundt, f.eks. «Historien er *nøkkelen* …»." },
           ingress(),
           ...imageFields(),
+          wikipedia("Vises foreløpig bare på Historie-siden."),
           body(),
         ],
       }),

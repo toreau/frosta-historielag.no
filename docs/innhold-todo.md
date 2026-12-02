@@ -15,6 +15,10 @@ Dette er det som bør sjekkes eller fylles ut av noen som kjenner stoffet.
   - Helleristningene ved Evenhus: gården Evenhus brukt som plassering av feltet
   - Mostad (kai), Neset skole og Hernes: gårds- eller stedsnavnet er brukt
 
+- [ ] **Tekst fra Wikipedia:** Tinghaugen (artikkelen «Frostatinget»), Logtun kirke, Tautra kloster, Frosta kirke,
+  Helleristningene ved Evenhus og Historie-siden («Frosta», seksjonen Historie) viser nå tekst fra Wikipedia. Les den
+  gjennom: er noe feil, rett det helst på Wikipedia, så kommer rettelsen med neste gang teksten hentes.
+
 ## Motstridende opplysninger
 
 - [ ] `Jubileumsmarkeringen 16. mars 2024` sier at Hans Vold «stiftet Frosta historielag i 1908». Laget ble stiftet 9. mars

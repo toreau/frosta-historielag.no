@@ -11,6 +11,7 @@ image: tinghaugen-1945.jpg
 imageAlt: Folkemengde med flagg samlet ved Tinghaugen 17. mai 1945
 imageCaption: Tinghaugen 17. mai 1945
 order: 1
+wikipedia: https://no.wikipedia.org/wiki/Frostatinget
 ---
 
 Tinghaugen på Logtun er et av Norges viktigste historiske steder. Her lå **Frostatinget**, en av de eldste lovgivende forsamlingene i Norge. Opptil 500 utsendinger møttes her i juni hvert år.

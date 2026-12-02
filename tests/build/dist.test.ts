@@ -7,7 +7,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { routes } from "../../src/lib/routes";
-import { DIST, readPublished, readSite } from "../helpers/content";
+import { lookupArticle, type WikipediaCache } from "../../src/lib/wikipedia";
+import { DIST, ROOT, readPublished, readSite } from "../helpers/content";
 
 const site = readSite();
 
@@ -146,6 +147,26 @@ describe("content pages", () => {
     const onMap = readPublished("places").filter((p) => p.data.showOnMap);
     expect(html.match(/<li id="sted-/g) ?? []).toHaveLength(onMap.length);
     expect(html).toContain("Kartverket");
+  });
+});
+
+describe("Wikipedia texts", () => {
+  const cache = JSON.parse(read(path.join(ROOT, "src/data/wikipedia.json"))) as WikipediaCache;
+  const linked = readPublished("places").filter((p) => lookupArticle(cache, p.data.wikipedia));
+
+  it("found places with Wikipedia text", () => {
+    expect(linked.length).toBeGreaterThan(0);
+  });
+
+  it.each(linked.map((p) => [p.id, p]))("%s shows the text with CC BY-SA attribution and sameAs links", (_id, place) => {
+    const article = lookupArticle(cache, place.data.wikipedia)!;
+    const html = read(page(routes.place(place.id)));
+    expect(html).toContain("Fra Wikipedia");
+    expect(html).toContain(`href="${article.url}"`);
+    expect(html).toContain('href="https://creativecommons.org/licenses/by-sa/4.0/deed.no"');
+    expect(html).toMatch(/data-pagefind-ignore="all"/);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+    expect(ld.flatMap((d) => d.sameAs ?? [])).toContain(article.url.split("#")[0]);
   });
 });
 

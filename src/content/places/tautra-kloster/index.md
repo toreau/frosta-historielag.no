@@ -10,6 +10,7 @@ image: tautra-kloster.jpg
 imageAlt: Murrester av Tautra klosterruin i gress
 imageCaption: Tautra klosterruin
 order: 3
+wikipedia: https://no.wikipedia.org/wiki/Tautra_kloster
 ---
 
 Tautra kloster ble grunnlagt som et **cistercienserkloster i 1207**. Klosteret lå på øya Tautra i Trondheimsfjorden og var i drift fram til reformasjonen i 1537.

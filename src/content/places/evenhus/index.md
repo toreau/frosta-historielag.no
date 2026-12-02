@@ -11,6 +11,7 @@ imageAlt: Helleristningene ved Evenhus – hovedfeltet med båter og hvalfigurer
 imageCaption: Hovedfeltet med båter og sjødyr.
 imageCredit: "Foto: Theodor Petersen, CC0, Wikimedia Commons"
 order: 4
+wikipedia: https://no.wikipedia.org/wiki/Helleristningene_på_Evenhus
 ---
 
 Ved Evenhus finner vi det **største helleristningsfeltet på Frosta** med rundt 100 figurer fra ca. 1500 f.Kr. De fleste figurene har tilknytning til fiske og fangst, og gir et fascinerende innblikk i livet for over 3 500 år siden.

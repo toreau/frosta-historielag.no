@@ -4,6 +4,7 @@
  * helper, and tests pass a stub, so the same rules run everywhere.
  */
 import { z } from "astro/zod";
+import { WIKIPEDIA_URL } from "./wikipedia";
 
 /** Astro's `image()` helper (or a stand-in that accepts a file name). */
 export type ImageHelper = () => z.ZodType;
@@ -29,6 +30,10 @@ const clock = z
 export const slugId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Ugyldig id");
 
 const published = z.boolean().default(true);
+/** A Wikipedia article whose text is shown with the entry (fetched by `npm run wikipedia`). */
+const wikipedia = opt(
+  z.string().trim().regex(WIKIPEDIA_URL, "Lim inn lenken til en artikkel på no.wikipedia.org eller nn.wikipedia.org")
+);
 const order = z.number().int().default(100);
 
 /** Frosta's bounding box, generously: catches swapped or mistyped coordinates. */
@@ -138,6 +143,7 @@ export const pages = <I extends ImageHelper>(image: I) =>
       youtube: opt(z.object({ id: z.string().regex(/^[\w-]{11}$/), title: z.string() })),
       facts: list(z.object({ value: z.string(), label: z.string() })),
       places: list(slugId),
+      wikipedia,
       published,
     })
     .superRefine(requireAlt);
@@ -209,6 +215,7 @@ export const places = <I extends ImageHelper>(image: I) =>
       period: opt(z.string()),
       summary: opt(z.string().max(320)),
       ...media(image),
+      wikipedia,
       order,
       published,
     })
