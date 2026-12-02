@@ -132,7 +132,7 @@ const facts = sources?.data.facts ?? [];
           </h2>
           {sources.data.ingress && <p class="mt-4 text-ink-soft">{sources.data.ingress}</p>}
           {facts.length > 0 && (
-            <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-5 border-t border-rule pt-5">
+            <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-5">
               {facts.map((fact) => (
                 <div class="flex flex-col-reverse justify-end">
                   <dt class="meta mt-2 max-w-[14ch]">{fact.label}</dt>
@@ -146,7 +146,7 @@ const facts = sources?.data.facts ?? [];
     }
     <div>
       <div class="prose [&>:first-child]:mt-0"><Content /></div>
-      <aside class="mt-10 border-t-2 border-ink pt-5">
+      <aside class="mt-10">
         <h2 class="kicker">Kontakt historielaget</h2>
         <p class="mt-2">{site.officeHours} på Tun, {site.address}.</p>
         <ul class="mt-4 flex flex-wrap gap-3">

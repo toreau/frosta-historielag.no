@@ -37,10 +37,14 @@ const label = (e: CollectionEntry<"timeline">) =>
           {era.entries.map((entry) => {
             const Content = rendered.get(entry.id)!;
             return (
-              <li id={entry.id} class="relative scroll-mt-24 pb-9 pl-8 last:pb-0 sm:pl-10">
+              <li class="relative pb-9 pl-8 last:pb-0 sm:pl-10">
                 <span class="absolute top-1.5 -left-[7px] h-3 w-3 rounded-full border-2 border-paper bg-rust" aria-hidden="true" />
-                <p class="font-serif text-2xl leading-none font-medium tabular-nums text-rust">{label(entry)}</p>
-                <h3 class="mt-2 text-h3">{entry.data.title}</h3>
+                {/* The id sits on the heading: Pagefind turns headings with an id into
+                    search hits that link straight to the entry (#id). */}
+                <h3 id={entry.id} class="scroll-mt-24">
+                  <span class="block font-serif text-2xl leading-none font-medium tabular-nums text-rust">{label(entry)}</span>{" "}
+                  <span class="mt-2 block text-h3">{entry.data.title}</span>
+                </h3>
                 <div class="prose mt-2 text-base">
                   <Content />
                 </div>

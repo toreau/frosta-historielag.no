@@ -40,7 +40,7 @@ const related = (data.places ?? []).filter((id) => placeNames.has(id));
   <div class="wrap-narrow grid gap-10 pb-16">
     {
       data.facts && data.facts.length > 0 && (
-        <dl class="grid grid-cols-1 gap-4 border-y border-rule py-5 sm:grid-cols-3">
+        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {data.facts.map((fact) => (
             <div>
               <dt class="meta">{fact.label}</dt>
@@ -61,7 +61,7 @@ const related = (data.places ?? []).filter((id) => placeNames.has(id));
     </div>
     {
       related.length > 0 && (
-        <aside class="border-t-2 border-ink pt-4">
+        <aside class="bg-paper-sunk p-5">
           <h2 class="kicker">Steder i artikkelen</h2>
           <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
             {related.map((id) => (

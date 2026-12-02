@@ -70,9 +70,53 @@ export function isRelevantMatch(query: string, data: MatchData): boolean {
 }
 
 /**
+ * A section of a page result. Pagefind builds these from headings with an
+ * `id` (the text before the first such heading is the page itself, with the
+ * page URL); `locations` index the same words as the page's.
+ */
+export interface SubResult {
+  title: string;
+  url: string;
+  excerpt: string;
+  locations: number[];
+}
+
+/** The parts of `await result.data()` the search page uses. */
+export interface PageData extends MatchData {
+  url: string;
+  excerpt?: string;
+  sub_results?: SubResult[];
+}
+
+/** At most this many sections of one page are listed. */
+const MAX_SECTIONS = 3;
+
+/**
+ * One hit per matching section, so a search for «Vold» links straight to the
+ * timeline entries about him rather than the top of the timeline. Sections
+ * with the most matches come first; a section only counts if its own matches
+ * are relevant (see isRelevantMatch). Pages without sections, or whose only
+ * relevant hits are in metadata, give one hit for the page.
+ */
+export function sectionHits(query: string, data: PageData): SearchResult[] {
+  const pageTitle = data.meta?.title || data.url;
+  const sections = (data.sub_results ?? [])
+    .filter((s) => s.locations.length > 0 && isRelevantMatch(query, { content: data.content, locations: s.locations }))
+    .sort((a, b) => b.locations.length - a.locations.length)
+    .slice(0, MAX_SECTIONS);
+  if (sections.length === 0) return [{ url: data.url, title: pageTitle, excerpt: data.excerpt ?? "" }];
+  return sections.map((s) => ({
+    url: s.url,
+    title: s.url.includes("#") && s.title && s.title !== pageTitle ? `${pageTitle} › ${s.title}` : pageTitle,
+    excerpt: s.excerpt,
+  }));
+}
+
+/**
  * Runs a Pagefind search. Results keep Pagefind's ranking, including stemmed
  * and multi-word matches (a literal substring filter used to discard them);
- * only prefix fallbacks that don't resemble the query are dropped.
+ * only prefix fallbacks that don't resemble the query are dropped. Each
+ * matching section of a page is its own hit, linked to its heading.
  */
 export async function executeSearch(
   query: string,
@@ -82,14 +126,9 @@ export async function executeSearch(
   const result = await pf.search(query);
   if (!result?.results?.length) return [];
 
-  const pages = await Promise.all(result.results.map((r: any) => r.data()));
-  const relevant = pages.filter((data) => isRelevantMatch(query, data));
-
-  return (limit != null ? relevant.slice(0, limit) : relevant).map((data) => ({
-    url: data.url,
-    title: data.meta?.title || data.url,
-    excerpt: data.excerpt || "",
-  }));
+  const pages: PageData[] = await Promise.all(result.results.map((r: any) => r.data()));
+  const hits = pages.filter((data) => isRelevantMatch(query, data)).flatMap((data) => sectionHits(query, data));
+  return limit != null ? hits.slice(0, limit) : hits;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { collectConsoleErrors } from "./utils";
+import { collectConsoleErrors, readPublished } from "./utils";
 
 const results = '#search-page-results a:not([href="/"])';
 
@@ -66,5 +66,21 @@ test.describe("search", () => {
   test("finds å-words typed without å", async ({ page }) => {
     await page.goto("/sok/?q=asholmen");
     await expect(page.locator(results).first()).toContainText(/åsholmen/i, { timeout: 10_000 });
+  });
+
+  test("a hit in a timeline entry links to that entry, not the top of the timeline", async ({ page }) => {
+    const about = readPublished("timeline").filter((t) => /\bVold\b/.test(`${t.data.title} ${t.body}`));
+    test.skip(about.length === 0, "no timeline entry mentions Vold");
+    await page.goto("/sok/?q=Vold");
+    const hits = page.locator('#search-page-results a[href^="/historie/tidslinje/#"]');
+    await expect(hits.first()).toBeVisible({ timeout: 10_000 });
+    const hrefs = await hits.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    expect(hrefs.every((href) => about.some((t) => href === `/historie/tidslinje/#${t.id}`))).toBe(true);
+    await expect(hits.first()).toContainText("Tidslinje ›");
+
+    const target = hrefs[0]!.split("#")[1];
+    await hits.first().click();
+    await expect(page).toHaveURL(new RegExp(`/historie/tidslinje/#${target}$`));
+    await expect(page.locator(`[id="${target}"]`)).toBeInViewport();
   });
 });

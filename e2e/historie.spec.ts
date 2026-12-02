@@ -8,7 +8,10 @@ const timeline = readPublished("timeline").sort((a, b) => a.data.year - b.data.y
 test.describe("historie", () => {
   test("the timeline lists every entry in order", async ({ page }) => {
     await page.goto("/historie/tidslinje/");
-    const titles = await page.locator("main ol > li h3").allTextContents();
+    // Each entry's heading carries its id (Pagefind links search hits to it) and its year.
+    const headings = page.locator("main ol > li h3");
+    expect(await headings.evaluateAll((els) => els.map((el) => el.id))).toEqual(timeline.map((t) => t.id));
+    const titles = await page.locator("main ol > li h3 > span:last-child").allTextContents();
     expect(titles.map((t) => t.trim())).toEqual(timeline.map((t) => t.data.title));
   });
 

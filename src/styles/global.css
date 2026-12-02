@@ -174,15 +174,13 @@
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
   }
 
-  /* Newspaper-style section heading: heavy rule, title, optional link. */
+  /* Section heading: big title with an optional link on the right. */
   .section-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    border-top: 3px solid var(--color-ink);
-    padding-top: 1rem;
     margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   }
 
@@ -712,6 +710,24 @@
     outline: 2px solid var(--color-forest);
     outline-offset: 1px;
     border-color: var(--color-forest);
+  }
+}
+
+/* ---------- Anchor targets ---------- */
+/* The entry a link or search hit points to (#id) gets a brief highlight. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(h2, h3, li)[id]:target {
+    animation: target-flash 2.6s var(--ease-soft);
+  }
+}
+
+@keyframes target-flash {
+  0%,
+  35% {
+    background-color: color-mix(in oklab, var(--color-rust) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
   }
 }
 

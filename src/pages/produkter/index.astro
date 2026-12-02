@@ -30,7 +30,7 @@ const fromPrice = (id: string) => {
           const from = fromPrice(c.id);
           const count = products.filter((p) => p.data.category === c.id).length;
           return (
-            <li class="card border-t-2 border-ink pt-5">
+            <li class="card">
               <CategoryCover title={c.data.title} image={c.data.image} alt={c.data.imageAlt} width={280} size="md" />
               <h2 class="text-h3"><a href={routes.productCategory(c.id)}>{c.data.title}</a></h2>
               <p class="mt-2 text-ink-soft">{c.data.ingress}</p>
@@ -42,7 +42,7 @@ const fromPrice = (id: string) => {
         })
       }
     </ul>
-    <p class="mt-14 border-t border-rule pt-6 text-ink-soft">
+    <p class="mt-14 text-ink-soft">
       Bestill på <a class="link" href={`mailto:${site.email}`}>{site.email}</a>, eller kom innom kontoret på Tun.
     </p>
   </div>

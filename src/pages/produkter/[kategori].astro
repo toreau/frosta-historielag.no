@@ -39,13 +39,16 @@ const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? 
         <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           {hasBody && <div class="prose"><Content /></div>}
           {category.data.offers.length > 0 && (
-            <aside class="self-start border-t-2 border-rust pt-4">
+            <aside class="self-start">
               <h2 class="kicker">Tilbud</h2>
-              <ul class="mt-3 grid gap-2">
+              <ul class="mt-3 flex flex-wrap gap-3">
                 {category.data.offers.map((offer) => (
-                  <li class="flex justify-between gap-4 border-b border-rule pb-2">
-                    <span>{offer.label}</span>
-                    <span class="font-serif text-lg tabular-nums">{formatPrice(offer.price)}</span>
+                  <li>
+                    <a class="offer" href={`mailto:${site.email}?subject=${encodeURIComponent(`Bestilling: ${offer.label}`)}`}>
+                      <span class="font-medium">{offer.label}</span>
+                      <span class="offer-price">{formatPrice(offer.price)}</span>
+                      <span class="offer-cta">Bestill</span>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -63,7 +66,7 @@ const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? 
         <p><a class="btn btn-primary" href={`mailto:${site.email}?subject=${subject}`}>Bestill på e-post</a></p>
       )
     }
-    <p class="border-t border-rule pt-6 text-ink-soft">
+    <p class="text-ink-soft">
       Alt kan kjøpes på kontoret vårt på Tun, eller bestilles på <a class="link" href={`mailto:${site.email}`}>{site.email}</a>.
       Vi sender gjerne det du ønsker å kjøpe.
     </p>

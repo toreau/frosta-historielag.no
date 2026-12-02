@@ -32,7 +32,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {
         honorary.map((member) => (
-          <li class="card border-t border-rule pt-4">
+          <li class="card">
             <p class="meta">Æresmedlem</p>
             <h3 class="mt-1 text-h3"><a href={routes.aboutPage(member.id)}>{member.data.title}</a></h3>
           </li>
@@ -47,7 +47,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
     <ul class="grid gap-6 sm:grid-cols-2">
       {
         otherPages.map((p) => (
-          <li class="card border-t border-rule pt-4">
+          <li class="card">
             <h3 class="text-h3"><a href={routes.aboutPage(p.id)}>{p.data.title}</a></h3>
             {p.data.ingress && <p class="mt-1 text-small text-ink-soft">{p.data.ingress}</p>}
           </li>
@@ -56,7 +56,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
     </ul>
   </section>
 
-  <section class="border-y border-rule bg-paper-sunk" aria-labelledby="styret">
+  <section class="bg-paper-sunk" aria-labelledby="styret">
     <div class="wrap section grid gap-12 lg:grid-cols-2">
       <div>
         <SectionHead id="styret" title="Styret" />
@@ -87,7 +87,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
       </div>
       <div>
         <SectionHead id="arsmeldinger" title="Årsmeldinger" href={routes.reports()} linkText="Alle årsmeldinger" />
-        <ul class="divide-y divide-rule border-y border-rule">
+        <ul>
           {
             reports.map((r) => (
               <li><a class="flex items-center justify-between py-3 no-underline hover:text-rust" href={routes.report(r.id)}><span>{r.data.title}</span><span aria-hidden="true">→</span></a></li>

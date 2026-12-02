@@ -35,7 +35,7 @@ const places = item.data.places.filter((id) => placeNames.has(id));
     <div class="prose"><Content /></div>
     {
       places.length > 0 && (
-        <p class="border-t-2 border-ink pt-4 text-small">
+        <p class="text-small">
           <span class="kicker">Sted:</span>{" "}
           {places.map((id) => <a class="more mr-4" href={routes.place(id)}>{placeNames.get(id)}</a>)}
         </p>
