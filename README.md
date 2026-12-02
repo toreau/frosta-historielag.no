@@ -1,6 +1,7 @@
 # Frosta Historielag
 
-Nettside for Frosta Historielag — stiftet 1924. Lokalhistorie, slektsgransking, Frostabokene, Frostabasen, fotogalleri og arrangementer.
+Nettsted for Frosta Historielag, stiftet 9. mars 1924: lokalhistorie, historiske steder og tidslinje, bildearkiv,
+slektsgransking, Frostabøkene og Frostabasen, nyheter og arrangementer.
 
 **Nettsted:** [frosta-historielag.pages.dev](https://frosta-historielag.pages.dev)
 
@@ -8,30 +9,36 @@ Nettside for Frosta Historielag — stiftet 1924. Lokalhistorie, slektsgransking
 
 ## Teknisk
 
-Bygget med [Astro 6](https://astro.build) + [Tailwind CSS v4](https://tailwindcss.com) som en statisk side.
-
-Distribuert pa [Cloudflare Pages](https://pages.cloudflare.com) — automatisk deploy ved push til `main`.
+- Statisk nettsted bygget med [Astro 7](https://astro.build) og [Tailwind CSS v4](https://tailwindcss.com), med
+  søk fra [Pagefind](https://pagefind.app). Ingen JavaScript-rammeverk; streng innholdssikkerhetspolicy (CSP).
+- Designet «Redaksjonelt arkiv» følger operativsystemets lyse eller mørke modus.
+- Distribuert på [Cloudflare Pages](https://pages.cloudflare.com) – automatisk deploy ved push til `main`.
+- Node 24 LTS (se `.nvmrc`). Teknisk beskrivelse for utviklere: [AGENTS.md](AGENTS.md).
 
 ## Kommandoer
 
 | Kommando | Beskrivelse |
 |---|---|
-| `npm run dev` | Lokal utviklingsserver |
+| `npm run dev` | Lokal utviklingsserver (CMS på `/admin/index.html`) |
 | `npm run build` | Bygg statisk side til `dist/` |
-| `npm run preview` | Forhandsvis bygget side |
+| `npm run check` | Typesjekk |
+| `npm run test` | Enhets-, innholds- og byggtester |
+| `npm run test:e2e` | Ende-til-ende-tester i nettleser (Playwright) |
 
 ## Innholdsredigering
 
-Ikke-tekniske brukere kan redigere innhold via **Decap CMS** pa `/admin/`. CMS-et lagrer endringer direkte til GitHub, og Cloudflare bygger siden pa nytt automatisk.
+Redaktører redigerer innholdet med [Sveltia CMS](https://sveltiacms.app) på `/admin/` og logger inn med GitHub.
+Hver lagring blir en endring i repoet, og Cloudflare bygger siden på nytt i løpet av et par minutter.
 
-For oppsett av GitHub OAuth, se `scripts/setup-decap.md`.
+- Brukerveiledning: [docs/redaktorveiledning.md](docs/redaktorveiledning.md)
+- Oppsett (innlogging, rettigheter): [docs/cms-oppsett.md](docs/cms-oppsett.md)
+- Innhold som trenger lagets vurdering: [docs/innhold-todo.md](docs/innhold-todo.md)
 
-## Bilder
+## Innhold og bilder
 
-- Alle bilder ligger i `public/images/`
-- `scripts/convert-webp.mjs` konverterer JPG/PNG til WebP og genererer responsive varianter (480w, 960w, 1440w)
-- `scripts/download-images.sh` laster ned bilder fra gammel WordPress-server
-- `scripts/image-map.txt` inneholder URL-til-filnavn-mappingen
+Alt innhold ligger i `src/content/<samling>/<navn>/index.md`, med bildene i samme mappe. Astro lager optimaliserte
+bildeversjoner ved bygg; originalene committes bare én gang. Kartet over historiske steder bygger på kartdata fra
+Kartverket (CC BY 4.0).
 
 ## Klynge-kopi
 
