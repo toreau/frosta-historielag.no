@@ -27,10 +27,13 @@ describe("build output exists", () => {
     expect(existsSync(path.join(DIST, "pagefind/pagefind-entry.json"))).toBe(true);
   });
 
-  it("admin panel includes the vendored Decap bundle", () => {
+  it("admin panel loads the vendored Sveltia CMS bundle and its chunks", () => {
     const html = readFileSync(path.join(DIST, "admin/index.html"), "utf8");
-    expect(html).toContain('src="/admin/decap-cms.js"');
-    expect(existsSync(path.join(DIST, "admin/decap-cms.js"))).toBe(true);
+    expect(html).toContain('src="/admin/sveltia-cms.js"');
+    expect(existsSync(path.join(DIST, "admin/sveltia-cms.js"))).toBe(true);
+    // Lazy chunks (e.g. the Git backend) are served same-origin first.
+    expect(existsSync(path.join(DIST, "admin/chunks/git.js"))).toBe(true);
+    expect(existsSync(path.join(DIST, "admin/decap-cms.js"))).toBe(false);
   });
 
   it("CSP is delivered via meta tags, never via _headers", () => {
@@ -39,7 +42,10 @@ describe("build output exists", () => {
 
     const admin = readFileSync(path.join(DIST, "admin/index.html"), "utf8");
     expect(admin).toContain('http-equiv="Content-Security-Policy"');
-    expect(admin).toContain("connect-src 'self' https://api.github.com");
+    const adminCsp = admin.match(/content="([^"]*)"/g)?.join(" ") ?? "";
+    expect(adminCsp).toMatch(/connect-src [^;]*https:\/\/api\.github\.com/);
+    // Sveltia needs neither unsafe-eval nor unsafe-inline for scripts.
+    expect(adminCsp).toMatch(/script-src (?![^;]*unsafe-)[^;]*;/);
 
     for (const page of ["index.html", "404.html"]) {
       const html = readFileSync(path.join(DIST, page), "utf8");
