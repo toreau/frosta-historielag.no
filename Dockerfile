@@ -10,9 +10,14 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+# Mainline (not stable): nginx security fixes land there first, and the
+# image scan fails on any HIGH/CRITICAL finding, unfixed ones included.
+# The slim variant has fewer packages, so fewer future findings; plain
+# static serving needs nothing more. The base image also lags behind
+# Alpine security fixes, so every package is upgraded at build time.
+FROM nginxinc/nginx-unprivileged:mainline-alpine-slim
 USER root
-RUN apk add --no-cache --upgrade libexpat
+RUN apk upgrade --no-cache
 USER 101
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
