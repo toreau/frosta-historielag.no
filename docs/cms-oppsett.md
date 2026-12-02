@@ -48,7 +48,7 @@ så redaktørene må ha unntak:
 
 **Avveining:** alle med skrivetilgang kan da pushe direkte til `main` forbi PR-krav og påkrevde sjekker. Sikkerhetsnettet er:
 
-- CI kjører fortsatt på hver push til `main`, og container-bygg/dispatch venter på at testene er grønne.
+- CI kjører fortsatt på hver push til `main`, og container-bygget venter på at testene er grønne.
 - Cloudflare publiserer bare bygg som lykkes: ugyldig innhold stoppes av skjemaene, og forrige versjon blir stående.
 - Innholdstestene tåler alt en redaktør kan gjøre (nye bilder, avpublisering, prisendringer).
 

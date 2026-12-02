@@ -1,8 +1,8 @@
 # Frosta Historielag — Astro 7 + Tailwind v4
 
 Static site for a Norwegian local history society (founded 1924), redesigned in December 2026 («Redaksjonelt
-arkiv»: paper/ink typography, framed archival photos). Deployed on Cloudflare Pages; also built as a container for
-the k8s-research cluster. All UI text is Norwegian Bokmål (`<html lang="nb-NO">`).
+arkiv»: paper/ink typography, framed archival photos). Deployed on Cloudflare Pages; CI also builds, attests and
+scans a container image (GHCR). All UI text is Norwegian Bokmål (`<html lang="nb-NO">`).
 
 ## Commands
 
@@ -103,7 +103,8 @@ the Frostaboka shelf and offers come from the product collections, the confirmat
   (applies `_headers`/`_redirects` like Cloudflare). YouTube is stubbed via `stubExternal()`.
 - **CI** — `.github/workflows/ci.yml`: `npm audit --audit-level=high` (blocking) → check → unit/content → build →
   build tests → e2e (`PW_SKIP_BUILD=1`). Required checks: `test` and `dependency-review` (don't rename the jobs).
-  On `main`: trusted builder → image scan → HMAC dispatch to k8s-research (pinned SHAs; change in lockstep).
+  On `main`: trusted builder → image scan (pinned SHAs; change in lockstep). Nothing deploys the image any more: the
+  k8s-research cluster was retired in December 2026 and its dispatch job removed.
 
 ## Deployment
 

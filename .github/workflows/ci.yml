@@ -5,7 +5,7 @@ on:
     branches: ["**"]
   pull_request:
   # Manual runs, e.g. when GitHub drops a push event during an outage.
-  # The builder, image scan and dispatch still only run on main.
+  # The builder and image scan still only run on main.
   workflow_dispatch:
 
 jobs:
@@ -76,16 +76,3 @@ jobs:
     with:
       image: ghcr.io/toreau/frosta-historielag.no
       digest: ${{ needs.builder.outputs.digest }}
-
-  dispatch:
-    needs: [builder, image-scan]
-    if: github.ref == 'refs/heads/main' && needs.builder.result == 'success' && needs.image-scan.result == 'success'
-    permissions: {}
-    uses: toreau/gh-workflows/.github/workflows/dispatch.yml@19c65c9683f649cab7d3831a3bbc66451e756ebe
-    with:
-      target-repo: toreau/k8s-research
-      event-type: app-image-pushed
-      payload: '{"app":"frosta-historielag","sha":"${{ github.sha }}","digest":"${{ needs.builder.outputs.digest }}"}'
-    secrets:
-      token: ${{ secrets.K8S_RESEARCH_PAT }}
-      hmac-secret: ${{ secrets.DISPATCH_HMAC_KEY }}
