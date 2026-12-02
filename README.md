@@ -19,7 +19,6 @@ Distribuert pa [Cloudflare Pages](https://pages.cloudflare.com) — automatisk d
 | `npm run dev` | Lokal utviklingsserver |
 | `npm run build` | Bygg statisk side til `dist/` |
 | `npm run preview` | Forhandsvis bygget side |
-| `npm run generate-types` | wrangler types (Cloudflare) |
 
 ## Innholdsredigering
 

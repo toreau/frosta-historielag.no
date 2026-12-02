@@ -14,7 +14,6 @@ npm run test:unit    # vitest tests/unit — markdown.ts + site.json
 npm run test:content # vitest tests/content — image refs, links, frontmatter schemas
 npm run test:build   # build + vitest tests/build — sitemap, pagefind, HTML invariants
 npm run test:e2e     # playwright — builds dist, serves via scripts/serve-dist.mjs (applies _headers/_redirects)
-npm run generate-types  # wrangler types (Cloudflare)
 ```
 
 ## Testing

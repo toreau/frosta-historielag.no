@@ -15,28 +15,26 @@
     "test:unit": "vitest run tests/unit",
     "test:content": "vitest run tests/content",
     "test:build": "npm run build && vitest run tests/build",
-    "test:e2e": "playwright test",
-    "generate-types": "wrangler types"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.3",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.2.10",
-    "isomorphic-dompurify": "^3.21.0",
-    "marked": "^18.0.7",
-    "tailwindcss": "^4.3.3"
+    "@astrojs/sitemap": "^3.7.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "isomorphic-dompurify": "^3.23.0",
+    "marked": "^18.4.0",
+    "tailwindcss": "^4.3.5"
   },
   "overrides": {
-    "vite": "^8"
+    "vite": "^8.4.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.62.1",
-    "pagefind": "^1.5.2",
-    "sharp": "^0.35.3",
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "pagefind": "^1.6.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.10",
-    "wrangler": "^4.128.0"
+    "vitest": "^4.1.12"
   }
 }
