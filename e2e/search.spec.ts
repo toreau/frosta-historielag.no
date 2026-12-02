@@ -1,42 +1,35 @@
 import { expect, test } from "@playwright/test";
-import { collectConsoleErrors, collectFailedRequests } from "./utils";
+import { collectConsoleErrors } from "./utils";
+
+const results = '#search-page-results a:not([href="/"])';
 
 test.describe("search", () => {
-  test("header dropdown shows debounced results and navigates on Enter", async ({ page }) => {
-    const errors = collectConsoleErrors(page);
-    const failed = collectFailedRequests(page);
-
+  test("the header search link opens the search page", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Åpne søk" }).first().click();
-    const input = page.getByRole("textbox", { name: "Søk på siden" });
-    await input.fill("frostatinget");
-
-    await expect(page.locator("#search-results a").first()).toBeVisible({ timeout: 10_000 });
-    const firstHref = await page.locator("#search-results a").first().getAttribute("href");
-    expect(firstHref).toBeTruthy();
-
-    await input.press("Enter");
-    await page.waitForURL(/\/sok\/?\?q=frostatinget/);
-    await expect(page.getByText(/treff/)).toBeVisible();
-
-    expect(errors).toEqual([]);
-    expect(failed).toEqual([]);
+    await page.getByRole("link", { name: "Søk", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/sok\/$/);
+    await expect(page.getByRole("searchbox", { name: "Søk på sidene" })).toBeVisible();
   });
 
-  test("results page renders matches with link to the page", async ({ page }) => {
+  test("shows results for a query in the URL (Pagefind runs under the CSP)", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.goto("/sok/?q=frostatinget");
-    await expect(page.getByRole("heading", { name: "Søk: frostatinget" })).toBeVisible();
-    // Exclude the "Gå til forsiden" link, which is also rendered with no hits.
-    const first = page.locator('#search-page-results a:not([href="/"])').first();
-    await expect(first).toBeVisible();
-    expect(await first.getAttribute("href")).toBeTruthy();
+    await expect(page.locator("#search-status")).toContainText("treff for «frostatinget»", { timeout: 10_000 });
+    await expect(page.locator(results).first()).toBeVisible();
+    expect(await page.locator(results).first().getAttribute("href")).toMatch(/^\//);
     expect(errors).toEqual([]);
   });
 
-  test("no-results state renders", async ({ page }) => {
+  test("typing searches and keeps the query in the URL", async ({ page }) => {
+    await page.goto("/sok/");
+    await page.getByRole("searchbox", { name: "Søk på sidene" }).fill("logtun");
+    await expect(page).toHaveURL(/\?q=logtun$/);
+    await expect(page.locator(results).first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("says so when nothing matches", async ({ page }) => {
     await page.goto("/sok/?q=zzzzzqqqxy");
-    await expect(page.getByText(/Ingen treff for/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Ingen treff for «zzzzzqqqxy»")).toBeVisible({ timeout: 10_000 });
   });
 
   test("query is rendered as text, never as HTML (XSS regression)", async ({ page }) => {
@@ -47,25 +40,14 @@ test.describe("search", () => {
     });
     const payload = '<img src=x onerror="alert(1)">';
     await page.goto(`/sok/?q=${encodeURIComponent(payload)}`);
-
-    await expect(page.getByText(payload, { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("#search-status")).toContainText(payload, { timeout: 10_000 });
     await expect(page.locator('img[src="x"]')).toHaveCount(0);
     expect(dialogs).toEqual([]);
   });
 
-  test("stemmed matches are kept (no literal-substring post-filter)", async ({ page }) => {
-    // "kirkene" never appears verbatim on the site; Pagefind's Norwegian
-    // stemmer matches it to "kirke"/"kirken".
+  test("keeps stemmed matches (no literal-substring post-filter)", async ({ page }) => {
+    // "kirkene" never appears verbatim; the Norwegian stemmer matches "kirke".
     await page.goto("/sok/?q=kirkene");
-    await expect(page.getByRole("heading", { name: "Søk: kirkene" })).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#search-page-results a:not([href="/"])').first()).toBeVisible();
-  });
-
-  test("short queries (<2 chars) do not trigger results", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Åpne søk" }).first().click();
-    const input = page.getByRole("textbox", { name: "Søk på siden" });
-    await input.fill("a");
-    await expect(page.locator("#search-results")).toBeHidden();
+    await expect(page.locator(results).first()).toBeVisible({ timeout: 10_000 });
   });
 });

@@ -26,7 +26,7 @@ const W = 1000;
 const projection = createProjection(mapData.frame as Frame, W);
 const H = projection.height;
 type Feature = { properties: { role: string; name: string }; geometry: { coordinates: LonLat[][][] } };
-const features = mapData.features as Feature[];
+const features = mapData.features as unknown as Feature[];
 const neighbours = features.filter((f) => f.properties.role !== "frosta");
 const frosta = features.find((f) => f.properties.role === "frosta")!;
 

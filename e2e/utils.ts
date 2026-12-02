@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 
-export { contentFiles, readSite } from "../tests/helpers/content";
+export { readEntries, readPublished, readSite } from "../tests/helpers/content";
 
-/** Collects console errors; assert `errors` is empty at the end of the test. */
+/** Collects console errors (CSP violations are logged as errors too). */
 export function collectConsoleErrors(page: Page) {
   const errors: string[] = [];
   page.on("console", (msg) => {
@@ -12,14 +12,34 @@ export function collectConsoleErrors(page: Page) {
   return errors;
 }
 
-/** Tracks failed (>=400) requests for images/fonts/scripts. */
+/** Tracks failed (>= 400) requests for images, fonts, scripts and styles. */
 export function collectFailedRequests(page: Page) {
   const failures: { url: string; status: number }[] = [];
   page.on("response", (res) => {
-    const t = res.request().resourceType();
-    if (t === "image" || t === "font" || t === "script" || t === "stylesheet") {
-      if (res.status() >= 400) failures.push({ url: res.url(), status: res.status() });
+    const type = res.request().resourceType();
+    if (["image", "font", "script", "stylesheet"].includes(type) && res.status() >= 400) {
+      failures.push({ url: res.url(), status: res.status() });
     }
   });
   return failures;
+}
+
+/** Records securitypolicyviolation events; read them with `cspViolations(page)`. */
+export async function watchCsp(page: Page) {
+  await page.addInitScript(() => {
+    (window as unknown as { __csp: string[] }).__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective}: ${e.blockedURI || e.sample}`);
+    });
+  });
+}
+
+export const cspViolations = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
+
+/** Keeps tests off the network: YouTube embeds are answered locally. */
+export async function stubExternal(page: Page) {
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>video</title>" })
+  );
 }

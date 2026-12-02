@@ -14,6 +14,13 @@ import { ABOUT_KINDS, PLACE_TYPES, THEMES } from "../lib/content-schemas";
 export const REPO = "toreau/frosta-historielag.no";
 
 type Field = Record<string, unknown> & { name: string; label: string; widget: string };
+export interface Collection {
+  name: string;
+  label: string;
+  folder: string;
+  fields: Field[];
+  [option: string]: unknown;
+}
 
 const options = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));
 
@@ -87,7 +94,7 @@ const placeRelation = (name: string, label: string, multiple: boolean): Field =>
 const hiddenSection = (value: string): Field => ({ name: "section", label: "Seksjon", widget: "hidden", default: value });
 
 /** An entry collection stored as <folder>/<slug>/index.md with images next to it. */
-const entries = (collection: Record<string, unknown>) => ({
+const entries = (collection: Collection): Collection => ({
   path: "{{slug}}/index",
   media_folder: "",
   public_folder: "",
@@ -132,7 +139,7 @@ export function cmsConfig(siteUrl: string) {
         },
       },
     },
-    collections: [
+    collections: <Collection[]>[
       entries({
         name: "news",
         label: "Nyheter",

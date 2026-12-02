@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   dependency-review:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Dependency Review

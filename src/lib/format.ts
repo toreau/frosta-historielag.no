@@ -1,6 +1,6 @@
 /** Norwegian formatting helpers (nb-NO). */
 
-const NBSP = " ";
+const NBSP = "\u00a0";
 
 /** «kr 150,-» — whole kroner, Norwegian style with a non-breaking space. */
 export function formatPrice(kroner: number): string {

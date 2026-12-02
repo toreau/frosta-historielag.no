@@ -102,8 +102,8 @@ const PLACE_TYPE_IDS = Object.keys(PLACE_TYPES) as [keyof typeof PLACE_TYPES, ..
 
 // ---------- Shared field groups ----------
 
-const media = (image: ImageHelper) => ({
-  image: opt(image()),
+const media = <I extends ImageHelper>(image: I) => ({
+  image: opt(image() as ReturnType<I>),
   imageAlt: opt(z.string().min(3)),
   imageCaption: opt(z.string()),
   imageCredit: opt(z.string()),
@@ -122,7 +122,7 @@ function requireAlt(data: { image?: unknown; imageAlt?: string }, ctx: z.Refinem
 
 // ---------- Collections ----------
 
-export const pages = (image: ImageHelper) =>
+export const pages = <I extends ImageHelper>(image: I) =>
   z
     .object({
       title: z.string().min(2),
@@ -142,7 +142,7 @@ export const pages = (image: ImageHelper) =>
     })
     .superRefine(requireAlt);
 
-export const news = (image: ImageHelper) =>
+export const news = <I extends ImageHelper>(image: I) =>
   z
     .object({
       title: z.string().min(2),
@@ -154,7 +154,7 @@ export const news = (image: ImageHelper) =>
     })
     .superRefine(requireAlt);
 
-export const events = (image: ImageHelper) =>
+export const events = <I extends ImageHelper>(image: I) =>
   z
     .object({
       title: z.string().min(2),
@@ -170,11 +170,11 @@ export const events = (image: ImageHelper) =>
     })
     .superRefine(requireAlt);
 
-export const photos = (image: ImageHelper) =>
+export const photos = <I extends ImageHelper>(image: I) =>
   z
     .object({
       title: z.string().min(2),
-      image: image(),
+      image: image() as ReturnType<I>,
       alt: z.string().min(3),
       year: opt(z.number().int().min(1800).max(2100)),
       yearEnd: opt(z.number().int().min(1800).max(2100)),
@@ -196,7 +196,7 @@ export const photos = (image: ImageHelper) =>
       decade: data.decade ?? (data.year ? Math.floor(data.year / 10) * 10 : undefined),
     }));
 
-export const places = (image: ImageHelper) =>
+export const places = <I extends ImageHelper>(image: I) =>
   z
     .object({
       name: z.string().min(2),
@@ -219,7 +219,7 @@ export const places = (image: ImageHelper) =>
       }
     });
 
-export const timeline = (image: ImageHelper) =>
+export const timeline = <I extends ImageHelper>(image: I) =>
   z
     .object({
       /** Negative years are before Christ. */
@@ -238,7 +238,7 @@ export const timeline = (image: ImageHelper) =>
     })
     .superRefine(requireAlt);
 
-export const productCategories = (image: ImageHelper) =>
+export const productCategories = <I extends ImageHelper>(image: I) =>
   z
     .object({
       title: z.string().min(2),
@@ -250,7 +250,7 @@ export const productCategories = (image: ImageHelper) =>
     })
     .superRefine(requireAlt);
 
-export const products = (image: ImageHelper) =>
+export const products = <I extends ImageHelper>(image: I) =>
   z
     .object({
       name: z.string().min(2),

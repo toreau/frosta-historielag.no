@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.11.0"
   },
   "scripts": {
     "dev": "astro dev",
@@ -36,6 +36,7 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
+    "happy-dom": "^21.0.4",
     "pagefind": "^1.6.0",
     "sharp": "^0.35.6",
     "typescript": "^5.9.3",
