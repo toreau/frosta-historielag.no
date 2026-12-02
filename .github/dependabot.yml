@@ -39,7 +39,6 @@ updates:
           - "vitest"
           - "pagefind"
           - "sharp"
-          - "wrangler"
         update-types:
           - minor
           - patch
