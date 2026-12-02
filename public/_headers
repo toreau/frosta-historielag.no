@@ -1,11 +1,22 @@
-/images/*
-  Cache-Control: public, max-age=31536000, immutable
+# Security headers for every response. CSP is NOT set here: it is a
+# per-page <meta> tag (Astro security.csp; relaxed one in /admin/), because
+# Cloudflare merges matching rules and browsers AND multiple policies.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
-/pagefind/*
-  Cache-Control: public, max-age=31536000, immutable
-
+# Hashed build assets (CSS, JS, images, fonts) never change.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Pagefind's entry files keep their names between builds: revalidate.
+/pagefind/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/admin/*
+  Cache-Control: no-cache
 
 /favicon.*
   Cache-Control: public, max-age=604800

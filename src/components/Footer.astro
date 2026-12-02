@@ -1,65 +1,66 @@
 ---
 import site from "../data/site.json";
+import { NAV, routes } from "../lib/routes";
+import { formatDate } from "../lib/format";
+
+const year = new Date().getFullYear();
 ---
 
-<footer class="border-t border-slate-200 bg-forest-900 text-cream-200">
-  <div class="container-wide py-16">
-    <div class="grid gap-12 md:grid-cols-3">
-      <div>
-        <h3 class="font-serif text-xl font-bold text-cream-50">Frosta Historielag</h3>
-        <p class="mt-3 text-sm leading-relaxed text-cream-300">
-          {site.tagline}
-        </p>
-        <p class="mt-2 text-sm text-cream-400">
-          Stiftet {site.founded}
-        </p>
-      </div>
-
-      <div>
-        <h3 class="font-serif text-lg font-semibold text-cream-50">Kontakt</h3>
-        <ul class="mt-4 space-y-2 text-sm text-cream-300">
-          <li>
-            <span class="block font-medium text-cream-200">Besøksadresse</span>
-            {site.address}<br />{site.postal}
-          </li>
-          <li>
-            <span class="block font-medium text-cream-200">Telefon</span>
-            <a href={`tel:${site.phone}`} class="hover:text-cream-50 transition-colors">
-              {site.phone}
-            </a>
-          </li>
-          <li>
-            <span class="block font-medium text-cream-200">E-post</span>
-            <a href={`mailto:${site.email}`} class="hover:text-cream-50 transition-colors break-all">
-              {site.email}
-            </a>
-          </li>
-          <li>
-            <span class="block font-medium text-cream-200">Åpent</span>
-            {site.officeHours}
-          </li>
-        </ul>
-      </div>
-
-      <div>
-        <h3 class="font-serif text-lg font-semibold text-cream-50">Støtt oss</h3>
-        <ul class="mt-4 space-y-2 text-sm text-cream-300">
-          <li><span class="font-medium text-cream-200">Vipps:</span> #{site.vipps}</li>
-          <li><span class="font-medium text-cream-200">Kontonr:</span> {site.account}</li>
-        </ul>
-        <div class="mt-6">
-          <a
-            href="/bli-medlem"
-            class="btn-primary inline-flex text-sm"
-          >
-            Bli medlem
-          </a>
-        </div>
-      </div>
+<footer class="site-footer border-t-2 border-ink bg-paper-sunk">
+  <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:py-16">
+    <div class="lg:col-span-4">
+      <a href={routes.home()} class="block w-48 text-ink no-underline">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <span class="sr-only">Frosta Historielag – forsiden</span>
+      </a>
+      <p class="mt-5 max-w-xs font-serif text-lg italic leading-snug">{site.tagline}.</p>
+      <p class="meta mt-3">Stiftet {formatDate(site.foundedDate)}</p>
     </div>
 
-    <div class="mt-12 border-t border-forest-800 pt-6 text-center text-xs text-cream-400">
-      &copy; {new Date().getFullYear()} Frosta Historielag. Alle rettigheter forbeholdt.
+    <div class="lg:col-span-3">
+      <h2 class="kicker">Besøk oss</h2>
+      <address class="mt-3 not-italic leading-relaxed">
+        {site.address}<br />
+        {site.postalCode} {site.city}
+      </address>
+      <p class="mt-2 text-small text-ink-soft">{site.officeHours}</p>
+      <ul class="mt-3 space-y-1">
+        <li>
+          <a class="link" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>
+        </li>
+        <li><a class="link break-all" href={`mailto:${site.email}`}>{site.email}</a></li>
+      </ul>
+    </div>
+
+    <div class="lg:col-span-3">
+      <h2 class="kicker">Støtt laget</h2>
+      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt class="text-ink-soft">Vipps</dt>
+        <dd class="font-medium tabular-nums">#{site.vipps}</dd>
+        <dt class="text-ink-soft">Kontonr.</dt>
+        <dd class="font-medium tabular-nums">{site.account}</dd>
+      </dl>
+      <a href={routes.membership()} class="btn btn-primary mt-5">Bli medlem</a>
+    </div>
+
+    <nav aria-label="Bunnmeny" class="lg:col-span-2">
+      <h2 class="kicker">Snarveier</h2>
+      <ul class="mt-3 space-y-1.5">
+        {NAV.map((item) => <li><a class="link" href={item.href}>{item.label}</a></li>)}
+        <li><a class="link" href={routes.reports()}>Årsmeldinger</a></li>
+        <li><a class="link" href={routes.events()}>Hva skjer</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="border-t border-rule">
+    <div class="wrap meta flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
+      <p>© {year} {site.name}</p>
+      <ul class="flex flex-wrap gap-x-5 gap-y-1">
+        <li><a class="link" href={routes.privacy()}>Personvern</a></li>
+        <li><a class="link" href={routes.rss()}>RSS</a></li>
+        <li><a class="link" href={routes.search()}>Søk</a></li>
+      </ul>
     </div>
   </div>
 </footer>

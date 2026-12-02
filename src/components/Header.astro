@@ -1,235 +1,133 @@
 ---
-import site from "../data/site.json";
-import Search from "./Search.astro";
-import Image from "./Image.astro";
+/**
+ * Site header. No JavaScript: the mobile menu is a native popover
+ * (light-dismiss, Esc to close, focus handling by the browser).
+ */
+import Icon from "./ui/Icon.astro";
+import { NAV, isActive, routes } from "../lib/routes";
 
-const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
-
-const dropdownPaths = ["/om-oss", "/historie", "/arsmeldinger"];
-const specialPaths = ["/", "/bli-medlem"];
-const mainNavItems = site.nav.filter(item =>
-  !dropdownPaths.includes(item.href) && !specialPaths.includes(item.href)
-);
+const pathname = Astro.url.pathname;
 ---
 
-<header
-  class="sticky top-0 z-50 border-b border-slate-200/80 bg-cream-50/95 backdrop-blur-sm"
-  x-data="{ open: false, searchOpen: false }"
->
-  <div class="container-wide flex h-16 items-center justify-between">
-    <a href="/" class="flex items-center">
-      <span class="inline-flex items-center rounded-lg bg-forest-800 px-3 py-1">
-        <Image
-          src="/images/logo-small.png"
-          alt="Frosta Historielag"
-          class="h-9 w-auto"
-          loading="eager"
-          width={328} height={108}
-        />
-      </span>
+<header class="site-header border-t-4 border-forest border-b border-b-rule bg-paper">
+  <div class="wrap flex items-center justify-between gap-6 py-3 lg:py-4">
+    <a href={routes.home()} class="block w-36 shrink-0 text-ink no-underline sm:w-44 lg:w-48">
+      <span class="logo-mark" aria-hidden="true"></span>
+      <span class="sr-only">Frosta Historielag – forsiden</span>
     </a>
 
-    <nav class="hidden lg:flex items-center gap-1" aria-label="Hovedmeny" x-data="{ omossOpen: false }">
-      <a
-        href="/"
-        class={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-          currentPath === "/"
-            ? "bg-slate-100 text-slate-900"
-            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-        }`}
-        aria-current={currentPath === "/" ? "page" : undefined}
-      >
-        Hjem
-      </a>
-
-      <!-- Om oss dropdown -->
-      <div
-        class="relative"
-        x-on:mouseenter="omossOpen = true"
-        x-on:mouseleave="omossOpen = false"
-        x-on:click.outside="omossOpen = false"
-        x-on:keydown.escape="omossOpen = false"
-      >
-        <button
-          type="button"
-          class={`rounded-md px-3 py-2 text-sm font-medium transition-colors flex items-center gap-1 ${
-            currentPath.startsWith("/om-oss") || currentPath.startsWith("/historie") || currentPath.startsWith("/arsmeldinger")
-              ? "bg-slate-100 text-slate-900"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          }`}
-          aria-haspopup="true"
-          :aria-expanded="omossOpen ? 'true' : 'false'"
-          x-on:click="omossOpen = true"
-        >
-          Om oss
-          <svg x-bind:class="omossOpen && 'rotate-180'" class="h-3 w-3 transition-transform" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-        <div
-          x-show="omossOpen"
-          x-transition
-          x-cloak
-          class="absolute left-0 top-full mt-1 min-w-[180px] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
-        >
-          <a href="/om-oss" class={`block px-4 py-2 text-sm transition-colors ${currentPath === "/om-oss" ? "bg-forest-50 text-forest-700" : "text-slate-600 hover:bg-slate-50"}`} aria-current={currentPath === "/om-oss" ? "page" : undefined}>Om laget</a>
-          <a href="/historie" class={`block px-4 py-2 text-sm transition-colors ${currentPath.startsWith("/historie") ? "bg-forest-50 text-forest-700" : "text-slate-600 hover:bg-slate-50"}`} aria-current={currentPath === "/historie" ? "page" : undefined}>Historie</a>
-          <a href="/arsmeldinger" class={`block px-4 py-2 text-sm transition-colors ${currentPath.startsWith("/arsmeldinger") ? "bg-forest-50 text-forest-700" : "text-slate-600 hover:bg-slate-50"}`} aria-current={currentPath === "/arsmeldinger" ? "page" : undefined}>Årsmeldinger</a>
-        </div>
-      </div>
-
-      {mainNavItems.map((item) => (
-        <a
-          href={item.href}
-          class={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-            currentPath.startsWith(item.href)
-              ? "bg-slate-100 text-slate-900"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          }`}
-          aria-current={currentPath === item.href ? "page" : undefined}
-        >
-          {item.label}
-        </a>
-      ))}
-      <a
-        href="/bli-medlem"
-        class={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-          currentPath.startsWith("/bli-medlem")
-            ? "bg-slate-100 text-slate-900"
-            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-        }`}
-        aria-current={currentPath === "/bli-medlem" ? "page" : undefined}
-      >
-        Bli medlem
-      </a>
+    <nav aria-label="Hovedmeny" class="hidden lg:block">
+      <ul class="flex items-center gap-1 xl:gap-2">
+        {
+          NAV.map((item) => {
+            const active = isActive(item.href, pathname);
+            return (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={active ? (pathname === item.href ? "page" : "true") : undefined}
+                  class:list={[
+                    "relative block px-3 py-2 text-[0.9375rem] font-medium no-underline transition-colors hover:text-rust",
+                    active &&
+                      "text-rust after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:bg-rust",
+                  ]}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
     </nav>
 
-    <div class="hidden lg:flex items-center gap-3">
-      <button
-        class="rounded-md p-2 text-slate-600 hover:bg-slate-100 transition-colors"
-        x-on:click="open = false; searchOpen = !searchOpen; $nextTick(() => { if (searchOpen) $refs.searchInput.focus() })"
-        aria-label="Åpne søk"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </button>
-      <a
-        href="/bli-medlem"
-        class="btn-primary text-sm"
-      >
-        Bli medlem
+    <div class="header-actions flex items-center gap-1 sm:gap-2">
+      <a href={routes.search()} class="icon-btn" aria-label="Søk">
+        <Icon name="search" />
       </a>
-    </div>
-
-    <div class="flex items-center gap-1 lg:hidden">
-      <button
-        class="rounded-md p-2 text-slate-600 hover:bg-slate-100"
-        aria-label="Åpne søk"
-        x-on:click="open = false; searchOpen = !searchOpen; $nextTick(() => { if (searchOpen) $refs.searchInput?.focus() })"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </button>
-
-      <button
-        class="rounded-md p-2 text-slate-600 hover:bg-slate-100"
-        aria-label="Meny"
-        x-on:click="open = !open"
-      >
-        <svg x-show="!open" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-        <svg x-show="open" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
+      <a href={routes.membership()} class="btn btn-primary hidden sm:inline-flex">Bli medlem</a>
+      <button type="button" class="icon-btn lg:hidden" popovertarget="mobilmeny" aria-label="Meny">
+        <Icon name="menu" size={24} />
       </button>
     </div>
   </div>
 
-  <div
-    class="lg:hidden border-t border-slate-200 bg-cream-50"
-    x-show="open"
-    x-transition
-    x-cloak
-  >
-    <nav class="container-wide flex flex-col gap-1 py-3" aria-label="Mobilmeny" x-data="{ mobOmossOpen: false }">
-      <a
-        href="/"
-        class={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-          currentPath === "/"
-            ? "bg-forest-100 text-forest-800"
-            : "text-slate-600 hover:bg-slate-100"
-        }`}
-        aria-current={currentPath === "/" ? "page" : undefined}
-      >
-        Hjem
-      </a>
-
-      <!-- Mobile Om oss accordion -->
+  <div id="mobilmeny" popover class="mobile-menu">
+    <div class="flex items-center justify-between border-b border-rule px-6 py-4">
+      <span class="kicker">Meny</span>
       <button
         type="button"
-        class={`flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-          currentPath.startsWith("/om-oss") || currentPath.startsWith("/historie") || currentPath.startsWith("/arsmeldinger")
-            ? "bg-forest-100 text-forest-800"
-            : "text-slate-600 hover:bg-slate-100"
-        }`}
-        aria-haspopup="true"
-        :aria-expanded="mobOmossOpen ? 'true' : 'false'"
-        x-on:click="mobOmossOpen = !mobOmossOpen"
+        class="icon-btn -mr-2"
+        popovertarget="mobilmeny"
+        popovertargetaction="hide"
+        aria-label="Lukk menyen"
       >
-        Om oss
-        <svg x-bind:class="mobOmossOpen && 'rotate-180'" class="h-3 w-3 transition-transform" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        <Icon name="close" size={24} />
       </button>
-      <div x-show="mobOmossOpen" x-cloak class="ml-4 flex flex-col gap-1 border-l-2 border-forest-200 pl-3">
-        <a href="/om-oss" class={`rounded-md px-3 py-1.5 text-sm transition-colors ${currentPath === "/om-oss" ? "text-forest-700 font-medium" : "text-slate-600 hover:bg-slate-100"}`} aria-current={currentPath === "/om-oss" ? "page" : undefined}>Om laget</a>
-        <a href="/historie" class={`rounded-md px-3 py-1.5 text-sm transition-colors ${currentPath.startsWith("/historie") ? "text-forest-700 font-medium" : "text-slate-600 hover:bg-slate-100"}`} aria-current={currentPath === "/historie" ? "page" : undefined}>Historie</a>
-        <a href="/arsmeldinger" class={`rounded-md px-3 py-1.5 text-sm transition-colors ${currentPath.startsWith("/arsmeldinger") ? "text-forest-700 font-medium" : "text-slate-600 hover:bg-slate-100"}`} aria-current={currentPath === "/arsmeldinger" ? "page" : undefined}>Årsmeldinger</a>
-      </div>
-
-      {mainNavItems.map((item) => (
-        <a
-          href={item.href}
-          class={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-            currentPath.startsWith(item.href)
-              ? "bg-forest-100 text-forest-800"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-          aria-current={currentPath === item.href ? "page" : undefined}
-        >
-          {item.label}
-        </a>
-      ))}
-      <a
-        href="/bli-medlem"
-        class="btn-primary mt-2 justify-center text-sm"
-      >
-        Bli medlem
-      </a>
-    </nav>
-  </div>
-
-  <!-- Full-width search bar (toggled from header icon or mobile Søk) -->
-  <div
-    class="border-t border-slate-200 bg-white shadow-sm"
-    x-show="searchOpen"
-    x-transition:enter="transition ease-out duration-150"
-    x-transition:enter-start="opacity-0 -translate-y-2"
-    x-transition:enter-end="opacity-100 translate-y-0"
-    x-transition:leave="transition ease-in duration-100"
-    x-transition:leave-start="opacity-100 translate-y-0"
-    x-transition:leave-end="opacity-0 -translate-y-2"
-    x-cloak
-    x-on:keydown.escape="searchOpen = false"
-  >
-    <div class="container-wide py-4">
-      <Search />
     </div>
+    <nav aria-label="Mobilmeny" class="px-6 py-4">
+      <ul class="divide-y divide-rule">
+        {
+          NAV.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={isActive(item.href, pathname) ? "true" : undefined}
+                class="block py-3 font-serif text-2xl no-underline aria-[current]:text-rust"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="mt-6 grid gap-3">
+        <a href={routes.membership()} class="btn btn-primary w-full">Bli medlem</a>
+        <a href={routes.search()} class="btn btn-ghost w-full">
+          <Icon name="search" size={18} /> Søk på sidene
+        </a>
+      </div>
+    </nav>
   </div>
 </header>
 
-<script defer src="/js/alpine.min.js"></script>
-<script defer src="/js/alpine-focus.min.js"></script>
+<style>
+  .mobile-menu {
+    inset: 0 0 0 auto;
+    width: min(22rem, 100vw);
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--color-rule);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition:
+      transform 0.25s var(--ease-soft),
+      overlay 0.25s allow-discrete,
+      display 0.25s allow-discrete;
+  }
+
+  .mobile-menu:popover-open {
+    transform: translateX(0);
+  }
+
+  @starting-style {
+    .mobile-menu:popover-open {
+      transform: translateX(100%);
+    }
+  }
+
+  .mobile-menu::backdrop {
+    background: rgb(16 14 11 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu {
+      transition: none;
+    }
+  }
+</style>

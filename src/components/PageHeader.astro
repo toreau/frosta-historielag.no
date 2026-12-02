@@ -1,0 +1,68 @@
+---
+/**
+ * Page masthead: breadcrumbs, kicker, title and ingress. Emits the
+ * BreadcrumbList structured data for the same trail.
+ */
+import type { Crumb } from "../lib/routes";
+import { jsonLd } from "../lib/jsonld";
+
+interface Props {
+  title: string;
+  kicker?: string;
+  lead?: string;
+  crumbs?: Crumb[];
+  meta?: string;
+  /** Narrow (article) or wide (listing) measure. */
+  width?: "narrow" | "wide";
+}
+
+const { title, kicker, lead, crumbs = [], meta, width = "wide" } = Astro.props;
+const site = Astro.site!;
+const trail = crumbs.length ? [...crumbs, { label: title, href: Astro.url.pathname }] : [];
+---
+
+<div class:list={["pt-8 pb-8 sm:pt-12 sm:pb-10", width === "narrow" ? "wrap-narrow" : "wrap"]}>
+  {
+    trail.length > 0 && (
+      <nav aria-label="Brødsmuler" class="mb-6">
+        <ol class="meta flex flex-wrap items-center gap-x-2 gap-y-1">
+          {trail.map((crumb, i) => (
+            <li class="flex items-center gap-2">
+              {i > 0 && <span aria-hidden="true">/</span>}
+              {i < trail.length - 1 ? (
+                <a href={crumb.href} class="link">
+                  {crumb.label}
+                </a>
+              ) : (
+                <span aria-current="page">{crumb.label}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
+  }
+  {kicker && <p class="kicker mb-3">{kicker}</p>}
+  <h1 class="max-w-[22ch]">{title}</h1>
+  {lead && <p class="lead mt-5 max-w-[46ch]">{lead}</p>}
+  {meta && <p class="meta mt-5">{meta}</p>}
+  <slot />
+</div>
+
+{
+  trail.length > 0 && (
+    <script
+      type="application/ld+json"
+      set:html={jsonLd({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: trail.map((crumb, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: crumb.label,
+          item: new URL(crumb.href, site).href,
+        })),
+      })}
+    />
+  )
+}
