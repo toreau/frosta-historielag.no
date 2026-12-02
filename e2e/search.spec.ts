@@ -50,4 +50,21 @@ test.describe("search", () => {
     await page.goto("/sok/?q=kirkene");
     await expect(page.locator(results).first()).toBeVisible({ timeout: 10_000 });
   });
+
+  test("an unknown name gives no hits, not every page with «å»", async ({ page }) => {
+    // Pagefind falls back to the indexed prefix «a», which also matches «å».
+    await page.goto("/sok/?q=aursand");
+    await expect(page.getByText("Ingen treff for «aursand»")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(results)).toHaveCount(0);
+  });
+
+  test("finds words with æøå", async ({ page }) => {
+    await page.goto(`/sok/?q=${encodeURIComponent("årsmøte")}`);
+    await expect(page.locator(results).first()).toContainText(/årsmøte/i, { timeout: 10_000 });
+  });
+
+  test("finds å-words typed without å", async ({ page }) => {
+    await page.goto("/sok/?q=asholmen");
+    await expect(page.locator(results).first()).toContainText(/åsholmen/i, { timeout: 10_000 });
+  });
 });
