@@ -5,6 +5,9 @@ import PageHeader from "../../../components/PageHeader.astro";
 import ArchivePhoto from "../../../components/ArchivePhoto.astro";
 import PhotoTile from "../../../components/PhotoTile.astro";
 import SectionHead from "../../../components/SectionHead.astro";
+import WikipediaArticle from "../../../components/WikipediaArticle.astro";
+import wikipediaCache from "../../../data/wikipedia.json";
+import { lookupArticle, type WikipediaCache } from "../../../lib/wikipedia";
 import Icon from "../../../components/ui/Icon.astro";
 import { getPhotos, getPlaces, getTimeline } from "../../../lib/content";
 import { PLACE_TYPES } from "../../../lib/content-schemas";
@@ -20,7 +23,8 @@ export async function getStaticPaths() {
 const { place } = Astro.props;
 const { Content } = await render(place);
 const hasBody = Boolean(place.body?.trim());
-const { name, subtitle, type, location, locationSource, period, summary, image, imageAlt, imageCaption, imageCredit } = place.data;
+const { name, subtitle, type, location, locationSource, period, summary, image, imageAlt, imageCaption, imageCredit, wikipedia } = place.data;
+const wiki = lookupArticle(wikipediaCache as WikipediaCache, wikipedia);
 const photos = (await getPhotos()).filter((p) => p.data.places.includes(place.id));
 const events = (await getTimeline()).filter((t) => t.data.place === place.id);
 ---
@@ -50,6 +54,7 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
           </p>
         )
       }
+      <WikipediaArticle url={wikipedia} class="mt-12" />
     </div>
     <aside class="grid content-start gap-8">
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -111,6 +116,9 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
       name,
       description: summary,
       ...(location && { geo: { "@type": "GeoCoordinates", latitude: location.lat, longitude: location.lon } }),
+      ...(wiki && {
+        sameAs: [wiki.url.split("#")[0], ...(wiki.wikidata ? [`https://www.wikidata.org/wiki/${wiki.wikidata}`] : [])],
+      }),
     })}
   />
 </Layout>

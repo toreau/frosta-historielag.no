@@ -5,6 +5,7 @@ import Layout from "../layouts/Layout.astro";
 import PageHeader from "./PageHeader.astro";
 import ArchivePhoto from "./ArchivePhoto.astro";
 import YouTube from "./YouTube.astro";
+import WikipediaArticle from "./WikipediaArticle.astro";
 import { getPlaces } from "../lib/content";
 import { formatDate } from "../lib/format";
 import { routes, type Crumb } from "../lib/routes";
@@ -59,6 +60,7 @@ const related = (data.places ?? []).filter((id) => placeNames.has(id));
     <div class="prose">
       <Content />
     </div>
+    <WikipediaArticle url={data.wikipedia} />
     {
       related.length > 0 && (
         <aside class="bg-paper-sunk p-5">

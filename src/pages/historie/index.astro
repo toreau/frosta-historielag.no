@@ -5,6 +5,7 @@ import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import SectionHead from "../../components/SectionHead.astro";
 import FrostaMap from "../../components/FrostaMap.astro";
+import WikipediaArticle from "../../components/WikipediaArticle.astro";
 import { getLanding, getPagesInSection, getPlaces, getTimeline } from "../../lib/content";
 import { yearLabel } from "../../lib/format";
 import { crumbs, routes } from "../../lib/routes";
@@ -86,4 +87,12 @@ const articles = await getPagesInSection("historie");
       }
     </ul>
   </section>
+
+  {
+    page.data.wikipedia && (
+      <div class="wrap pb-16">
+        <WikipediaArticle url={page.data.wikipedia} />
+      </div>
+    )
+  }
 </Layout>

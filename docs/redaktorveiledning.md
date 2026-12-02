@@ -45,6 +45,16 @@ om stedet: den blir en egen side.
 **Tidslinje → Ny hendelse.** År før Kristus skrives med minus (`-1500`). **Kilde** er påkrevd: skriv hvor opplysningen
 kommer fra (bok, årsmelding, side). Koble gjerne hendelsen til et sted.
 
+## Tekst fra Wikipedia
+
+Steder, historieartikler og Historie-siden kan vise tekst fra en artikkel på norsk Wikipedia. Lim inn lenken i feltet
+**Wikipedia-artikkel**, for eksempel `https://no.wikipedia.org/wiki/Logtun_kirke`. Lange artikler kan begrenses til
+ingressen og én seksjon med `#Seksjon` på slutten (`https://no.wikipedia.org/wiki/Frosta#Historie`).
+
+Teksten hentes ikke automatisk: si fra til den som drifter nettstedet, som henter den inn og går gjennom den før den
+publiseres. Da kan ikke hærverk eller feil på Wikipedia havne rett på nettsiden. Teksten vises i en egen boks merket
+«Fra Wikipedia», med lenke til artikkelen og lisensen (CC BY-SA 4.0), og blir ikke en del av historielagets egne tekster.
+
 ## Sidetekster, produkter og innstillinger
 
 - **Sidetekster:** de faste tekstene på forsiden og seksjonssidene (Historie, Slekt, Bli medlem, Personvern …).

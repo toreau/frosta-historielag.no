@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import { LANDING_PAGES } from "../../src/lib/content-schemas";
 import { RESERVED_SLUGS, routes } from "../../src/lib/routes";
 import { FOLDERS, ROOT, imageRefs, parseEntry, readEntries, type CollectionKey } from "../helpers/content";
+import wikipedia from "../../src/data/wikipedia.json";
+import { lookupArticle, normalizeWikipediaUrl, type WikipediaCache } from "../../src/lib/wikipedia";
 
 const COLLECTIONS = Object.keys(FOLDERS) as CollectionKey[];
 const all = COLLECTIONS.flatMap((c) => readEntries(c));
@@ -138,5 +140,30 @@ describe("internal links in content", () => {
       return links.filter((href) => !valid.has(href.endsWith("/") ? href : `${href}/`)).map((href) => `${label(e)} → ${href}`);
     });
     expect(broken).toEqual([]);
+  });
+});
+
+describe("Wikipedia texts (src/data/wikipedia.json, from `npm run wikipedia`)", () => {
+  const cache = wikipedia as WikipediaCache;
+  const linked = all.filter((e) => typeof e.data.wikipedia === "string");
+
+  it("has stored text for every linked article", () => {
+    const missing = linked.filter((e) => !lookupArticle(cache, e.data.wikipedia)).map((e) => `${label(e)} → ${e.data.wikipedia}`);
+    expect(missing, "kjør `npm run wikipedia` og commit src/data/wikipedia.json").toEqual([]);
+  });
+
+  it("stores no article that nothing links to", () => {
+    const used = new Set(linked.map((e) => normalizeWikipediaUrl(e.data.wikipedia)));
+    expect(Object.keys(cache).filter((url) => !used.has(url))).toEqual([]);
+  });
+
+  it("keeps what attribution needs: title, address, revision and date", () => {
+    for (const [key, article] of Object.entries(cache)) {
+      expect(article.title, key).toBeTruthy();
+      expect(article.url, key).toMatch(/^https:\/\/n[no]\.wikipedia\.org\/wiki\//);
+      expect(article.revision, key).toMatch(/^\d+$/);
+      expect(article.fetched, key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(article.lead.length + article.sections.length, key).toBeGreaterThan(0);
+    }
   });
 });

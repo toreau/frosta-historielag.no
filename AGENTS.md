@@ -60,6 +60,13 @@ Query content through `src/lib/content.ts` (`getPublished` etc.) so `published: 
 `src/data/site.json` holds organisation data (contact, prices, board). `src/data/kart/frosta.json` is the map
 geometry (Kartverket, CC BY 4.0), produced once by `scripts/build-map-data.mjs`.
 
+**Wikipedia text:** places and pages may set `wikipedia:` (a no/nn.wikipedia.org article URL, optionally `#Section` for
+the lead plus one section). `npm run wikipedia` (`scripts/fetch-wikipedia.mjs`) stores the plain text in
+`src/data/wikipedia.json` (lead, sections without the source lists, revision, Wikidata id); commit it after reviewing
+the diff. The build never calls Wikipedia, so vandalism can't reach the site unseen. `WikipediaArticle` shows the text
+(lead visible, rest in `<details>`) with CC BY-SA 4.0 attribution, outside the Pagefind index; place pages add
+`sameAs` (Wikipedia, Wikidata). Content tests fail if a link has no stored text or the store has unused entries.
+
 ## Design system (`src/styles/global.css`)
 
 Tailwind v4, CSS-first. `@theme` resets the default palette to semantic tokens defined as `light-dark()` pairs —

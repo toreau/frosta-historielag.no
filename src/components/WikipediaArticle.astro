@@ -1,0 +1,81 @@
+---
+/**
+ * Text from a Wikipedia article (stored by `npm run wikipedia`): the lead is
+ * shown, the rest of the article can be unfolded. Attribution follows CC
+ * BY-SA 4.0: title, link, authors (the edit history) and licence. Left out of
+ * the site search, which covers the society's own text.
+ */
+import cache from "../data/wikipedia.json";
+import { formatDate } from "../lib/format";
+import { WIKIPEDIA_LICENSE, historyUrl, lookupArticle, type WikipediaCache } from "../lib/wikipedia";
+
+interface Props {
+  url?: string;
+  class?: string;
+}
+
+const { url, class: className } = Astro.props;
+const article = lookupArticle(cache as WikipediaCache, url);
+const lang = article?.lang === "nn" ? "nn" : "nb";
+const headingTag = (level: number) => (level <= 2 ? "h3" : level === 3 ? "h4" : "h5");
+// Lines of a flattened list («Sparbyggjafylki: Sparbu, Egge …,») sit close together.
+const listy = (paragraphs: string[], i: number) => /[,:]$/.test(paragraphs[i]) || /,$/.test(paragraphs[i - 1] ?? "");
+---
+
+{
+  article && (
+    <section class:list={["bg-paper-sunk p-6 sm:p-8", className]} aria-labelledby="fra-wikipedia" data-pagefind-ignore="all">
+      <p class="kicker">Fra Wikipedia</p>
+      <h2 id="fra-wikipedia" class="mt-2 text-h2">
+        {article.title}
+        {article.section && <span class="text-ink-soft"> · {article.section}</span>}
+      </h2>
+      {article.lead.length > 0 && (
+        <div class="prose prose-compact mt-5" lang={lang}>
+          {article.lead.map((text) => <p>{text}</p>)}
+        </div>
+      )}
+      {article.sections.length > 0 && (
+        <details class="wiki-more mt-6" open={article.lead.length === 0}>
+          <summary class="btn btn-ghost">
+            <span class="wiki-closed">Les resten av artikkelen</span>
+            <span class="wiki-open">Vis mindre</span>
+          </summary>
+          <div class="prose prose-compact mt-4" lang={lang}>
+            {article.sections.map((section) => {
+              const Heading = headingTag(section.level);
+              return (
+                <>
+                  <Heading>{section.heading}</Heading>
+                  {section.paragraphs.map((text, i) => (
+                    <p class:list={[listy(section.paragraphs, i) && i > 0 && "mt-1"]}>{text}</p>
+                  ))}
+                </>
+              );
+            })}
+          </div>
+        </details>
+      )}
+      <p class="mt-6 text-small text-ink-soft">
+        Teksten er hentet {formatDate(article.fetched)} fra Wikipedia-artikkelen «<a class="link" href={article.url} hreflang={lang}>{article.title}</a>», skrevet av{" "}
+        <a class="link" href={historyUrl(article)}>Wikipedia-bidragsytere</a> og lisensiert under{" "}
+        <a class="link" href={WIKIPEDIA_LICENSE.url} rel="license">{WIKIPEDIA_LICENSE.name}</a>.
+      </p>
+    </section>
+  )
+}
+
+<style>
+  .wiki-more > summary {
+    list-style: none;
+  }
+
+  .wiki-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wiki-more[open] .wiki-closed,
+  .wiki-more:not([open]) .wiki-open {
+    display: none;
+  }
+</style>
