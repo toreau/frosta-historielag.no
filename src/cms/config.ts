@@ -322,7 +322,13 @@ export function cmsConfig(siteUrl: string) {
         filter: { field: "section", value: "landing" },
         create: false,
         delete: false,
-        fields: [hiddenSection("landing"), title(), ingress(), ...imageFields(), body()],
+        fields: [
+          hiddenSection("landing"),
+          { ...title(), hint: "På forsiden kan du utheve ett ord med *stjerner* rundt, f.eks. «Historien er *nøkkelen* …»." },
+          ingress(),
+          ...imageFields(),
+          body(),
+        ],
       }),
       entries({
         name: "productCategories",

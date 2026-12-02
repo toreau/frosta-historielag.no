@@ -48,8 +48,11 @@ kommer fra (bok, årsmelding, side). Koble gjerne hendelsen til et sted.
 ## Sidetekster, produkter og innstillinger
 
 - **Sidetekster:** de faste tekstene på forsiden og seksjonssidene (Historie, Slekt, Bli medlem, Personvern …).
+  I tittelen på forsiden kan du utheve ett ord med stjerner rundt: «Historien er \*nøkkelen\* til å forstå framtiden».
+  Første setning i ingressen til Historie, Bildearkiv, Slekt og Produkter vises på inngangsflisene på forsiden.
 - **Produkter / Produktkategorier:** pris i hele kroner; la prisen stå tom for «Pris på forespørsel».
-  Tilbud (f.eks. «Full serie») legges på kategorien.
+  Tilbud (f.eks. «Full serie») legges på kategorien. Slektssiden henter Frostabasen, alle bindene av Frostaboka
+  (omslag og pris) og tilbudene rett fra produktene, så en prisendring vises der automatisk.
 - **Innstillinger:** kontaktinformasjon, åpningstider, medlemskontingent og styret. Husk å oppdatere «Styret valgt på»
   etter årsmøtet.
 

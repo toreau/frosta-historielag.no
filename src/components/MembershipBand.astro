@@ -4,20 +4,28 @@ import { formatPrice } from "../lib/format";
 import { routes } from "../lib/routes";
 ---
 
-<section class="bg-forest text-forest-ink" aria-labelledby="medlemskap">
-  <div class="wrap grid items-center gap-8 py-12 md:grid-cols-[1.4fr_1fr] md:py-16">
+<section class="band-brick" aria-labelledby="medlemskap">
+  <div class="wrap grid items-end gap-10 py-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:py-20">
     <div>
-      <p class="kicker text-forest-ink/80">Medlemskap</p>
-      <h2 id="medlemskap" class="mt-2">Bli medlem i historielaget</h2>
-      <p class="mt-3 max-w-[48ch] text-lg opacity-90">
+      <p class="kicker">Medlemskap</p>
+      <h2 id="medlemskap" class="mt-3 text-h1">Bli medlem i historielaget</h2>
+      <p class="lead mt-5 max-w-[46ch]">
         Som medlem får du årboka, medlemsnytt og invitasjoner til arrangementer – og du hjelper oss å ta vare på
         Frostas historie.
       </p>
     </div>
-    <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
-      <p><span class="block font-serif text-4xl tabular-nums">{formatPrice(site.membership.single)}</span><span class="meta text-forest-ink/80">Enkeltmedlem / år</span></p>
-      <p><span class="block font-serif text-4xl tabular-nums">{formatPrice(site.membership.family)}</span><span class="meta text-forest-ink/80">Familie / år</span></p>
-      <a href={routes.membership()} class="btn border-forest-ink bg-forest-ink text-forest hover:bg-paper">Meld deg inn</a>
+    <div>
+      <dl class="flex flex-wrap gap-x-10 gap-y-6">
+        <div class="flex flex-col-reverse">
+          <dt class="meta mt-2">Enkeltmedlem / år</dt>
+          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.single)}</dd>
+        </div>
+        <div class="flex flex-col-reverse">
+          <dt class="meta mt-2">Familie / år</dt>
+          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.family)}</dd>
+        </div>
+      </dl>
+      <a href={routes.membership()} class="btn btn-primary mt-8">Meld deg inn</a>
     </div>
   </div>
 </section>

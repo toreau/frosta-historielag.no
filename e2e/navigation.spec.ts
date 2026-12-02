@@ -13,6 +13,19 @@ test.describe("front page", () => {
     await expect(page.getByRole("link", { name: latest.data.title }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fra arkivet" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Utforsk historien" })).toHaveAttribute("href", "/historie/");
+
+    // The word an editor stressed with *stars* is set in italics.
+    const title = String(readPublished("pages").find((p) => p.id === "forside")?.data.title ?? "");
+    const stressed = title.match(/\*([^*]+)\*/)?.[1];
+    if (stressed) {
+      await expect(page.locator(".display em", { hasText: stressed })).toBeVisible();
+      await expect(page.getByText(`*${stressed}*`)).toHaveCount(0);
+    }
+
+    const entrances = page.getByRole("region", { name: "Utforsk historielaget" });
+    for (const [name, href] of [["Historie", "/historie/"], ["Bildearkiv", "/bildearkiv/"], ["Slekt", "/slekt/"], ["Produkter", "/produkter/"]]) {
+      await expect(entrances.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    }
   });
 });
 

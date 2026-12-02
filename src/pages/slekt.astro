@@ -1,27 +1,165 @@
 ---
+/**
+ * Slektsgransking. Led by what the society sells for genealogy — Frostabasen
+ * and the Frostaboka series — then the historical sources, courses and help.
+ * Names, prices, covers and offers come from the product collections and the
+ * confirmation lists from their article, so the page follows the CMS. The
+ * landing text (src/content/pages/slekt) holds the lead and the help section.
+ */
+import { Image } from "astro:assets";
 import { render } from "astro:content";
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "../components/PageHeader.astro";
+import SectionHead from "../components/SectionHead.astro";
 import Icon from "../components/ui/Icon.astro";
 import site from "../data/site.json";
-import { getLanding } from "../lib/content";
-import { crumbs } from "../lib/routes";
+import { getLanding, getPublished } from "../lib/content";
+import { formatPrice } from "../lib/format";
+import { crumbs, routes } from "../lib/routes";
 
 const page = await getLanding("slekt");
 const { Content } = await render(page);
+
+const categories = await getPublished("productCategories");
+const products = (await getPublished("products")).sort(
+  (a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name, "nb")
+);
+const orderLink = (subject: string) =>
+  `mailto:${site.email}?subject=${encodeURIComponent(`Bestilling: ${subject}`)}`;
+
+// Frostabasen: the category text, with name, price and picture from its product.
+const basen = categories.find((c) => c.id === "frostabasen");
+const basenProduct = products.find((p) => p.data.category === "frostabasen");
+const BasenText = basen?.body?.trim() ? (await render(basen)).Content : undefined;
+const basenName = basenProduct?.data.name ?? basen?.data.title ?? "";
+// «Frostabasen (versjon 3.2)» → title «Frostabasen», version «versjon 3.2».
+const [, basenTitle = basenName, basenVersion] = basenName.match(/^(.*?)\s*\(([^)]+)\)$/) ?? [];
+const basenImage = basenProduct?.data.image ?? basen?.data.image;
+const basenAlt = (basenProduct?.data.image ? basenProduct.data.imageAlt : basen?.data.imageAlt) ?? "";
+
+// Frostabøkene: every published volume on the shelf, plus the category's offers.
+const books = categories.find((c) => c.id === "frostabokene");
+const volumes = products.filter((p) => p.data.category === "frostabokene");
+// «Frostaboka bind XI» → «Bind XI»
+const volumeLabel = (name: string) => {
+  const short = name.replace(/^Frostaboka\s+/i, "");
+  return short.charAt(0).toLocaleUpperCase("nb") + short.slice(1);
+};
+
+// The digitised confirmation lists, with their key figures.
+const sources = (await getPublished("pages")).find((p) => p.id === "samlinger" && p.data.section === "historie");
+const facts = sources?.data.facts ?? [];
 ---
 
 <Layout title={page.data.title} description={page.data.ingress} searchType="Side">
-  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} width="narrow" />
-  <div class="wrap-narrow grid gap-10 pb-16">
-    <div class="prose"><Content /></div>
-    <aside class="border-t-2 border-ink pt-5">
-      <h2 class="kicker">Kontakt historielaget</h2>
-      <p class="mt-2">{site.officeHours} på Tun, {site.address}.</p>
-      <ul class="mt-4 flex flex-wrap gap-3">
-        <li><a class="btn btn-primary" href={`mailto:${site.email}?subject=${encodeURIComponent("Slektsgransking")}`}><Icon name="mail" size={18} /> Send e-post</a></li>
-        <li><a class="btn btn-ghost" href={`tel:${site.phone.replace(/\s/g, "")}`}><Icon name="phone" size={18} /> {site.phone}</a></li>
-      </ul>
-    </aside>
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} />
+
+  {
+    basen && (
+      <section class="band-night" aria-labelledby="frostabasen">
+        <div class="wrap grid items-start gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16 lg:py-20">
+          {basenImage && (
+            <div class="print lg:mt-3 lg:-rotate-1">
+              <Image src={basenImage} alt={basenAlt} sizes="(min-width: 1024px) 620px, 100vw" priority />
+            </div>
+          )}
+          <div>
+            <p class="kicker">Digital kildebase for slekt og lokalhistorie</p>
+            <h2 id="frostabasen" class="mt-3 text-h1">{basenTitle}</h2>
+            {basenVersion && <p class="meta mt-3">{basenVersion}</p>}
+            {BasenText && (
+              <div class="prose prose-compact mt-6">
+                <BasenText />
+              </div>
+            )}
+            <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              {basenProduct?.data.price && (
+                <p class="font-serif text-5xl font-medium text-rust tabular-nums">{formatPrice(basenProduct.data.price)}</p>
+              )}
+              <a class="btn btn-primary" href={orderLink(basen.data.orderSubject ?? basenName)} aria-label={`Bestill ${basenName}`}>
+                Bestill
+              </a>
+              <a class="btn btn-ghost" href={routes.productCategory(basen.id)}>
+                Les mer om {basenTitle}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    books && volumes.length > 0 && (
+      <section class="wrap section" aria-labelledby="frostabokene">
+        <SectionHead id="frostabokene" title={books.data.title} href={routes.productCategory(books.id)} linkText="Alle bind og priser" />
+        {books.data.ingress && <p class="lead max-w-[52ch]">{books.data.ingress}</p>}
+        <ul class="shelf mt-10">
+          {volumes.map((volume) => (
+            <li class="card text-center">
+              <div class="shelf-book">{volume.data.image && <Image src={volume.data.image} alt="" />}</div>
+              <h3 class="mt-3 font-sans text-small font-semibold tracking-normal">
+                <a href={`${routes.productCategory(books.id)}#produkt-${volume.id}`}>{volumeLabel(volume.data.name)}</a>
+              </h3>
+              {volume.data.price ? <p class="meta mt-1 normal-case">{formatPrice(volume.data.price)}</p> : null}
+            </li>
+          ))}
+        </ul>
+        {books.data.offers.length > 0 && (
+          <ul class="mt-10 flex flex-wrap gap-4">
+            {books.data.offers.map((offer) => (
+              <li>
+                <a class="offer" href={orderLink(offer.label)}>
+                  <span class="font-medium">{offer.label}</span>
+                  <span class="offer-price">{formatPrice(offer.price)}</span>
+                  <span class="offer-cta">Bestill</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+
+  <div class="wrap grid gap-12 pb-16 lg:grid-cols-2 lg:gap-16">
+    {
+      sources && (
+        <article class="card self-start bg-paper-sunk p-6 sm:p-8">
+          <p class="kicker">Historiske kilder</p>
+          <h2 class="mt-3">
+            <a href={routes.article(sources.id)}>{sources.data.title}</a>
+          </h2>
+          {sources.data.ingress && <p class="mt-4 text-ink-soft">{sources.data.ingress}</p>}
+          {facts.length > 0 && (
+            <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-5 border-t border-rule pt-5">
+              {facts.map((fact) => (
+                <div class="flex flex-col-reverse justify-end">
+                  <dt class="meta mt-2 max-w-[14ch]">{fact.label}</dt>
+                  <dd class="font-serif text-3xl font-medium whitespace-nowrap text-rust tabular-nums">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </article>
+      )
+    }
+    <div>
+      <div class="prose [&>:first-child]:mt-0"><Content /></div>
+      <aside class="mt-10 border-t-2 border-ink pt-5">
+        <h2 class="kicker">Kontakt historielaget</h2>
+        <p class="mt-2">{site.officeHours} på Tun, {site.address}.</p>
+        <ul class="mt-4 flex flex-wrap gap-3">
+          <li>
+            <a class="btn btn-primary" href={`mailto:${site.email}?subject=${encodeURIComponent("Slektsgransking")}`}>
+              <Icon name="mail" size={18} /> Send e-post
+            </a>
+          </li>
+          <li>
+            <a class="btn btn-ghost" href={`tel:${site.phone.replace(/\s/g, "")}`}><Icon name="phone" size={18} /> {site.phone}</a>
+          </li>
+        </ul>
+      </aside>
+    </div>
   </div>
 </Layout>

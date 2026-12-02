@@ -1,7 +1,7 @@
 ---
 import { render } from "astro:content";
-import { Image } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
+import CategoryCover from "../../components/CategoryCover.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import site from "../../data/site.json";
 import { getLanding, getPublished } from "../../lib/content";
@@ -31,11 +31,7 @@ const fromPrice = (id: string) => {
           const count = products.filter((p) => p.data.category === c.id).length;
           return (
             <li class="card border-t-2 border-ink pt-5">
-              {c.data.image && (
-                <div class="print mb-4 inline-block">
-                  <Image src={c.data.image} alt={c.data.imageAlt ?? ""} width={280} class="max-h-44 w-auto" />
-                </div>
-              )}
+              <CategoryCover title={c.data.title} image={c.data.image} alt={c.data.imageAlt} width={280} size="md" />
               <h2 class="text-h3"><a href={routes.productCategory(c.id)}>{c.data.title}</a></h2>
               <p class="mt-2 text-ink-soft">{c.data.ingress}</p>
               <p class="meta mt-3">
