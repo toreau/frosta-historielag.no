@@ -18,9 +18,61 @@ async function getPagefind() {
 }
 
 /**
- * Runs a Pagefind search. Results are returned as Pagefind ranks them —
- * including stemmed and multi-word matches, which a literal substring
- * filter used to discard.
+ * The parts of a Pagefind result (`await result.data()`) that show why it
+ * matched: `locations` index the words in `content` that hit the query.
+ * Pagefind also searches metadata (title, image file name), which explains
+ * hits that have no locations.
+ */
+export interface MatchData {
+  content: string;
+  locations: number[];
+  meta?: Record<string, string | undefined>;
+}
+
+/**
+ * Lower case, without diacritics (å → a, é → e), æ → ae and ø → o, split into
+ * runs of letters and digits: «100-Års» → ["100", "ars"].
+ */
+function foldedTerms(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "o")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+function sharedPrefixLength(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+}
+
+/**
+ * Pagefind looks up the longest indexed prefix of a word it doesn't know and
+ * ignores diacritics, so a search for a name that isn't on the site
+ * («aursand») returns every page with «å» or «A.» in it. A result counts only
+ * if every search term shares its first three letters (all of a shorter term)
+ * with a word that made Pagefind return it. Inflected forms («kirkene» →
+ * «kirke») and searches without å («asholmen» → «Åsholmen») still match.
+ */
+export function isRelevantMatch(query: string, data: MatchData): boolean {
+  // Split the text the way Pagefind does when it marks excerpt words.
+  const words = data.content.includes("\u200B") ? data.content.split("\u200B") : data.content.split(/[^\S\uFEFF]+/);
+  const hits = [...data.locations.map((i) => words[i]), ...Object.values(data.meta ?? {})].flatMap((text) =>
+    foldedTerms(text ?? "")
+  );
+  return foldedTerms(query).every((term) =>
+    hits.some((hit) => sharedPrefixLength(term, hit) >= Math.min(3, term.length))
+  );
+}
+
+/**
+ * Runs a Pagefind search. Results keep Pagefind's ranking, including stemmed
+ * and multi-word matches (a literal substring filter used to discard them);
+ * only prefix fallbacks that don't resemble the query are dropped.
  */
 export async function executeSearch(
   query: string,
@@ -30,18 +82,14 @@ export async function executeSearch(
   const result = await pf.search(query);
   if (!result?.results?.length) return [];
 
-  const source = limit != null ? result.results.slice(0, limit) : result.results;
+  const pages = await Promise.all(result.results.map((r: any) => r.data()));
+  const relevant = pages.filter((data) => isRelevantMatch(query, data));
 
-  return Promise.all(
-    source.map(async (r: any) => {
-      const data = await r.data();
-      return {
-        url: data.url,
-        title: data.meta?.title || data.url,
-        excerpt: data.excerpt || "",
-      };
-    })
-  );
+  return (limit != null ? relevant.slice(0, limit) : relevant).map((data) => ({
+    url: data.url,
+    title: data.meta?.title || data.url,
+    excerpt: data.excerpt || "",
+  }));
 }
 
 /**
