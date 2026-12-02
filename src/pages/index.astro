@@ -3,6 +3,7 @@ import { render } from "astro:content";
 import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import ArchivePhoto from "../components/ArchivePhoto.astro";
+import CategoryCover from "../components/CategoryCover.astro";
 import SectionHead from "../components/SectionHead.astro";
 import NewsCard from "../components/NewsCard.astro";
 import EventItem from "../components/EventItem.astro";
@@ -10,7 +11,7 @@ import FrostaMap from "../components/FrostaMap.astro";
 import MembershipBand from "../components/MembershipBand.astro";
 import site from "../data/site.json";
 import { getEvents, getLanding, getNews, getPhotos, getPlaces, getPublished, getTimeline } from "../lib/content";
-import { osloToday, yearLabel } from "../lib/format";
+import { emphasisHtml, formatDayMonth, osloToday, yearLabel } from "../lib/format";
 import { photoDate, photoOfTheMonth } from "../lib/photos";
 import { routes } from "../lib/routes";
 
@@ -21,9 +22,10 @@ const news = (await getNews()).slice(0, 3);
 const photos = await getPhotos();
 const today = osloToday();
 const featured = photoOfTheMonth(photos, today);
-const strip = featured ? photos.filter((p) => p.id !== featured.id).slice(0, 4) : [];
+const others = photos.filter((p) => p.id !== featured?.id);
+const strip = featured ? others.slice(0, 4) : [];
+const tilePhotos = others.length >= 7 ? others.slice(4, 7) : others.slice(0, 3);
 const places = await getPlaces();
-const placeNames = new Map(places.map((p) => [p.id, p.data.name]));
 const mapPlaces = places
   .filter((p) => p.data.showOnMap && p.data.location)
   .map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }));
@@ -32,37 +34,130 @@ const milestones = ["frostatinget", "tautra-kloster", "historielaget-stiftes", "
   .map((id) => timeline.find((t) => t.id === id))
   .filter((t) => t !== undefined);
 const categories = (await getPublished("productCategories")).sort((a, b) => a.data.order - b.data.order);
+const volumes = (await getPublished("products"))
+  .filter((p) => p.data.category === "frostabokene")
+  .sort((a, b) => a.data.order - b.data.order);
 // Seasonal: the calendar first in the Christmas season.
 const isChristmas = ["11", "12"].includes(today.slice(5, 7));
 const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["frostabokene", "frostabasen", "kalender"])
   .map((id) => categories.find((c) => c.id === id))
   .filter((c) => c !== undefined);
+
+// Entrance tiles: each section's own ingress (first sentence), editable in the CMS.
+const firstSentence = (text = "") => text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
+const hubText = async (id: string) => firstSentence((await getLanding(id)).data.ingress);
+const tiles = {
+  history: await hubText("historie"),
+  photos: await hubText("bildearkiv"),
+  genealogy: await hubText("slekt"),
+  products: await hubText("produkter"),
+};
+// A different place than the hero photo (Tinghaugen), with a sensible fallback.
+const historyPlace =
+  ["logtun-kirke", "tautra-kloster", "evenhus"]
+    .map((id) => places.find((p) => p.id === id && p.data.image))
+    .find((p) => p !== undefined) ?? places.find((p) => p.data.image);
+
+// Key figures, counted from the content so they never go stale.
+const stats = [
+  { value: String(site.founded), label: `Stiftet ${formatDayMonth(site.foundedDate)}`, href: routes.about() },
+  ...(volumes.length > 0
+    ? [{ value: String(Math.max(...volumes.map((v) => v.data.order))), label: "bind av Frostaboka", href: routes.productCategory("frostabokene") }]
+    : []),
+  { value: String(places.length), label: "historiske steder", href: routes.places() },
+  { value: String(timeline.length), label: "hendelser på tidslinjen", href: routes.timeline() },
+];
 ---
 
 <Layout title={site.name} fullTitle={`${site.name} – ${site.tagline}`} description={page.data.ingress}>
-  <section class="wrap grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
-    <div>
-      <h1 class="kicker">{site.name} · stiftet {site.founded}</h1>
-      <p class="display mt-4">{page.data.title}</p>
-      {page.data.ingress && <p class="lead mt-6 max-w-[42ch]">{page.data.ingress}</p>}
-      <div class="mt-4 max-w-[52ch] text-ink-soft [&_p]:mt-3"><Content /></div>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href={routes.history()} class="btn btn-primary">Utforsk historien</a>
-        <a href={routes.photos()} class="btn btn-ghost">Se bildearkivet</a>
+  <section class="band-night" aria-labelledby="forside-tittel">
+    <div class="wrap grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16 lg:py-24">
+      <div>
+        <h1 id="forside-tittel" class="kicker">{site.name} · stiftet {site.founded}</h1>
+        <p class="display mt-6" set:html={emphasisHtml(page.data.title)} />
+        {page.data.ingress && <p class="lead mt-8 max-w-[44ch]">{page.data.ingress}</p>}
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a href={routes.history()} class="btn btn-primary">Utforsk historien</a>
+          <a href={routes.photos()} class="btn btn-ghost">Se bildearkivet</a>
+        </div>
       </div>
+      {
+        page.data.image && (
+          <ArchivePhoto
+            src={page.data.image}
+            alt={page.data.imageAlt ?? ""}
+            caption={page.data.imageCaption}
+            priority
+            sizes="(min-width: 1024px) 500px, 100vw"
+            class="lg:rotate-[1.5deg]"
+          />
+        )
+      }
     </div>
-    {
-      page.data.image && (
-        <ArchivePhoto
-          src={page.data.image}
-          alt={page.data.imageAlt ?? ""}
-          caption={page.data.imageCaption}
-          priority
-          sizes="(min-width: 1024px) 560px, 100vw"
-          class="lg:rotate-[0.6deg]"
-        />
-      )
-    }
+  </section>
+
+  <div class="wrap grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-end lg:gap-16">
+    <div class="lead text-ink [&_p+p]:mt-3"><Content /></div>
+    <ul class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+      {
+        stats.map((stat) => (
+          <li class="border-t-[3px] border-ink pt-4">
+            <a href={stat.href} class="group block no-underline">
+              <span class="stat-value">{stat.value}</span>
+              <span class="stat-label group-hover:text-rust">{stat.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <section class="wrap pb-16 sm:pb-24" aria-labelledby="utforsk">
+    <h2 id="utforsk" class="sr-only">Utforsk historielaget</h2>
+    <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <li class="tile card band-night md:row-span-2">
+        {
+          historyPlace?.data.image && (
+            <Image
+              src={historyPlace.data.image}
+              alt=""
+              width={720}
+              class="aspect-[4/3] w-full object-cover md:aspect-auto md:min-h-56 md:flex-1"
+            />
+          )
+        }
+        <h3 class="mt-6"><a href={routes.history()}>Historie</a></h3>
+        <p class="text-ink-soft">{tiles.history}</p>
+      </li>
+      <li class="tile card band-soot">
+        <div class="mb-auto grid grid-cols-3 gap-1.5">
+          {tilePhotos.map((photo) => <Image src={photo.data.image} alt="" width={240} class="aspect-square w-full object-cover" />)}
+        </div>
+        <h3 class="mt-6"><a href={routes.photos()}>Bildearkiv</a></h3>
+        <p class="text-ink-soft">{tiles.photos}</p>
+      </li>
+      <li class="tile card band-brick">
+        <h3><a href={routes.genealogy()}>Slekt</a></h3>
+        <p class="text-ink-soft">{tiles.genealogy}</p>
+      </li>
+      <li class="tile card bg-paper-sunk md:col-span-2">
+        <div class="grid items-end gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h3><a href={routes.products()}>Produkter</a></h3>
+            <p class="mt-2 text-ink-soft">{tiles.products}</p>
+          </div>
+          {
+            volumes.length > 0 && (
+              <div class="flex items-end gap-2 sm:justify-end">
+                {volumes.slice(-4).map((volume) => volume.data.image && (
+                  <Image src={volume.data.image} alt="" class="h-24 w-auto shadow-print sm:h-28" />
+                ))}
+              </div>
+            )
+          }
+        </div>
+      </li>
+    </ul>
   </section>
 
   <section class="wrap section pt-0" aria-labelledby="aktuelt">
@@ -92,10 +187,10 @@ const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["fro
 
   {
     featured && (
-      <section class="border-y border-rule bg-paper-sunk" aria-labelledby="fra-arkivet">
+      <section class="band-soot" aria-labelledby="fra-arkivet">
         <div class="wrap section">
           <SectionHead id="fra-arkivet" title="Fra arkivet" href={routes.photos()} linkText="Til bildearkivet" />
-          <div class="grid items-start gap-10 md:grid-cols-[1.3fr_1fr]">
+          <div class="grid items-start gap-12 md:grid-cols-[1.35fr_1fr]">
             <a href={routes.photo(featured.id)} class="block no-underline">
               <ArchivePhoto
                 src={featured.data.image}
@@ -103,14 +198,13 @@ const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["fro
                 caption={featured.data.title}
                 meta={["Månedens bilde", photoDate(featured.data)].filter(Boolean).join(" · ")}
                 transition={featured.id}
-                sizes="(min-width: 768px) 560px, 100vw"
+                sizes="(min-width: 768px) 620px, 100vw"
               />
             </a>
             <div>
-              <p class="lead">
-                Historielaget har skannet rundt 28 000 bilder. Hver måned løfter vi fram ett av dem.
-              </p>
-              <ul class="mt-6 grid grid-cols-2 gap-4">
+              <p class="stat-value">ca. 28 000</p>
+              <p class="lead mt-3">bilder er skannet av historielaget. Hver måned løfter vi fram ett av dem.</p>
+              <ul class="mt-8 grid grid-cols-2 gap-5">
                 {strip.map((photo) => (
                   <li class="card">
                     <div class="print">
@@ -137,15 +231,16 @@ const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["fro
 
   <section class="wrap section" aria-labelledby="historien">
     <SectionHead id="historien" title="Frosta gjennom tidene" href={routes.history()} linkText="Til historiesidene" />
-    <div class="grid gap-12 lg:grid-cols-2">
+    <div class="grid gap-12 lg:grid-cols-2 lg:gap-16">
       <div>
-        <ol class="border-l-2 border-rule">
+        <ol class="grid grid-cols-[auto_minmax(0,1fr)] border-b border-rule">
           {
             milestones.map((m) => (
-              <li class="relative pb-6 pl-6 last:pb-0">
-                <span class="absolute top-1.5 -left-[7px] h-3 w-3 rounded-full border-2 border-paper bg-rust" aria-hidden="true" />
-                <p class="font-serif text-xl leading-none text-rust tabular-nums">{m.data.label ?? yearLabel(m.data.year, m.data.approx)}</p>
-                <p class="mt-1 font-medium">{m.data.title}</p>
+              <li class="col-span-2 grid grid-cols-subgrid items-baseline gap-x-6 border-t border-rule py-4">
+                <p class="font-serif text-4xl leading-none font-medium whitespace-nowrap text-rust tabular-nums sm:text-5xl">
+                  {m.data.label ?? yearLabel(m.data.year, m.data.approx)}
+                </p>
+                <p class="text-lg leading-snug font-medium">{m.data.title}</p>
               </li>
             ))
           }
@@ -163,15 +258,11 @@ const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["fro
 
   <section class="wrap section pt-0" aria-labelledby="utgivelser">
     <SectionHead id="utgivelser" title="Utgivelser" href={routes.products()} linkText="Alle produkter" />
-    <ul class="grid gap-8 sm:grid-cols-3">
+    <ul class="grid gap-10 sm:grid-cols-3">
       {
         highlighted.map((c) => (
           <li class="card">
-            {c.data.image && (
-              <div class="print mb-4 inline-block">
-                <Image src={c.data.image} alt={c.data.imageAlt ?? ""} width={280} class="max-h-48 w-auto" />
-              </div>
-            )}
+            <CategoryCover title={c.data.title} image={c.data.image} alt={c.data.imageAlt} />
             <h3 class="text-h3">
               <a href={routes.productCategory(c.id)}>{c.data.title}</a>
             </h3>

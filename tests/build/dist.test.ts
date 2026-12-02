@@ -108,7 +108,8 @@ describe("every page", () => {
     expect(html).toContain('<html lang="nb-NO"');
     expect(html.match(/<h1[\s>]/g) ?? []).toHaveLength(1);
     for (const [img] of html.matchAll(/<img\s[^>]*>/g)) {
-      expect(img, "alt").toMatch(/\salt="/);
+      // Astro writes an empty (decorative) alt as a bare `alt` attribute.
+      expect(img, "alt").toMatch(/\salt(="|[\s>])/);
       expect(img, "width").toMatch(/\swidth="\d+"/);
       expect(img, "height").toMatch(/\sheight="\d+"/);
     }

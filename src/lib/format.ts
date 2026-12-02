@@ -58,3 +58,19 @@ export function yearLabel(year: number, approx = false): string {
   const base = year < 0 ? `${Math.abs(year)} f.Kr.` : String(year);
   return approx ? `ca. ${base}` : base;
 }
+
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+/**
+ * Escapes text for HTML and turns *word* into <em>word</em>, so editors can
+ * stress a word in a display title from the CMS. Nothing else becomes markup.
+ */
+export function emphasisHtml(text: string): string {
+  const escaped = text.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+  return escaped.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+}
+
+/** The same text without the emphasis stars (for titles and meta tags). */
+export function stripEmphasis(text: string): string {
+  return text.replace(/\*([^*\n]+)\*/g, "$1");
+}

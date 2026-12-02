@@ -64,13 +64,24 @@ geometry (Kartverket, CC BY 4.0), produced once by `scripts/build-map-data.mjs`.
 Tailwind v4, CSS-first. `@theme` resets the default palette to semantic tokens defined as `light-dark()` pairs —
 `paper`, `paper-raised`, `paper-sunk`, `ink`, `ink-soft`, `rule`, `forest` (brand), `forest-ink`, `rust` (accent),
 `sea` — so dark mode follows the OS with no `dark:` variants. Component classes: `.wrap`, `.wrap-narrow`, `.section`,
-`.section-head`, `.kicker`, `.meta`, `.lead`, `.display`, `.prose` (editorial article text), `.print` (photo on a
-paper mat), `.card` (whole card clickable via its heading link), `.btn-primary`, `.btn-ghost`, `.link`, `.more`.
-The logo is a traced SVG used as a CSS mask (`.logo-mark`), so it takes the text colour.
+`.section-head`, `.kicker`, `.meta`, `.lead`, `.display`, `.prose` (editorial article text; `.prose-compact` for
+feature boxes), `.print` (photo on a paper mat), `.card` (whole card clickable via its heading link), `.btn-primary`,
+`.btn-ghost`, `.link`, `.more`, `.tile` (front-page entrances), `.stat-value`/`.stat-label` (big figures), `.shelf`
+(book covers on a board), `.offer` (orderable offer). The logo is a traced SVG used as a CSS mask (`.logo-mark`), so it
+takes the text colour.
+
+**Dark bands** (`.band-night` forest, `.band-soot` darkroom, `.band-brick`) give the pages their contrast rhythm. A
+band sets `color-scheme: dark`, so every `light-dark()` token inside resolves to its dark value and components adapt
+without variants; each band retunes `rust`/`forest` for ≥ 4.5:1 and keeps a light photo mat. Band colours are resolved
+inside that island, so mode-specific band tweaks go in the `prefers-color-scheme` block in `@layer base`, not in
+`light-dark()`. axe checks contrast in both modes. The front-page title takes `*word*` emphasis from the CMS
+(`emphasisHtml()` in `src/lib/format.ts` escapes everything else). Images sized with `w-auto` get `height: auto` from
+Astro, so reserve their space with a fixed-height box (see `CategoryCover`, `ProductCard`) or the page jumps.
 
 Key components: `Layout`, `Header`, `Footer`, `PageHeader` (breadcrumbs + BreadcrumbList JSON-LD), `Article`,
 `ArchivePhoto`, `PhotoArchive`, `FilterBar`, `PhotoTile`, `NewsCard`, `EventItem`, `ProductCard`, `Timeline`,
-`FrostaMap` (build-time SVG, no tiles or JS), `MembershipBand`. JSON-LD always goes through `jsonLd()` (escapes `<`).
+`FrostaMap` (build-time SVG, no tiles or JS), `MembershipBand`, `CategoryCover`. `/slekt/` is product-driven: Frostabasen,
+the Frostaboka shelf and offers come from the product collections, the confirmation-list figures from `pages/samlinger`. JSON-LD always goes through `jsonLd()` (escapes `<`).
 
 ## CMS (Sveltia)
 

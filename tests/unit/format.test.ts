@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   decadeLabel,
   decadeOf,
+  emphasisHtml,
   formatDate,
   formatDayMonth,
   formatPrice,
   formatWeekday,
   osloToday,
   parseIsoDate,
+  stripEmphasis,
   yearLabel,
 } from "../../src/lib/format";
 
@@ -40,5 +42,16 @@ describe("format", () => {
     expect(yearLabel(1207)).toBe("1207");
     expect(yearLabel(-1500, true)).toBe("ca. 1500 f.Kr.");
     expect(yearLabel(900, true)).toBe("ca. 900");
+  });
+
+  it("turns *stars* into emphasis and escapes everything else", () => {
+    expect(emphasisHtml("Historien er *nøkkelen* til å forstå framtiden")).toBe(
+      "Historien er <em>nøkkelen</em> til å forstå framtiden"
+    );
+    expect(emphasisHtml('<img src=x onerror="alert(1)"> & *ord*')).toBe(
+      "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; <em>ord</em>"
+    );
+    expect(emphasisHtml("Ingen stjerner, bare 2 * 3")).toBe("Ingen stjerner, bare 2 * 3");
+    expect(stripEmphasis("Historien er *nøkkelen*")).toBe("Historien er nøkkelen");
   });
 });

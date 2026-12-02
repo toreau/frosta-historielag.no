@@ -1,0 +1,41 @@
+---
+/**
+ * A product category's picture on a paper mat, in a fixed-height box: the
+ * space is reserved before the lazy image loads (no layout shift) and titles
+ * line up across a row. Without a picture, a typographic cover stands in.
+ */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  title: string;
+  image?: ImageMetadata;
+  alt?: string;
+  width?: number;
+  size?: "md" | "lg";
+}
+
+const { title, image, alt = "", width = 320, size = "lg" } = Astro.props;
+const large = size === "lg";
+---
+
+<div class:list={["mb-5 flex items-end", large ? "h-64" : "h-52"]}>
+  {
+    image ? (
+      <div class="print">
+        <Image src={image} alt={alt} width={width} class:list={["w-auto", large ? "max-h-56" : "max-h-44"]} />
+      </div>
+    ) : (
+      <div class="print" aria-hidden="true">
+        <div
+          class:list={[
+            "grid aspect-[3/4] place-items-center bg-forest p-4 text-center font-serif leading-tight text-forest-ink",
+            large ? "w-36 text-2xl" : "w-28 text-xl",
+          ]}
+        >
+          {title}
+        </div>
+      </div>
+    )
+  }
+</div>

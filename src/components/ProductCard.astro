@@ -14,11 +14,15 @@ const hasBody = Boolean(product.body?.trim());
 const { Content } = await render(product);
 ---
 
-<li class="flex flex-col border-t border-rule pt-5">
+<li id={`produkt-${product.id}`} class="flex scroll-mt-24 flex-col border-t border-rule pt-5">
   {
     image && (
-      <div class="print mb-4 self-start">
-        <Image src={image} alt={imageAlt ?? ""} width={240} class="max-h-56 w-auto" />
+      // Fixed-height box: reserves the space before the (lazy) image loads, so
+      // the page doesn't jump (and #produkt- links land on the right card).
+      <div class="mb-4 flex h-64 items-end">
+        <div class="print">
+          <Image src={image} alt={imageAlt ?? ""} width={240} class="max-h-56 w-auto" />
+        </div>
       </div>
     )
   }
