@@ -2,6 +2,7 @@
 import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import { getPublished } from "../../lib/content";
+import { meetingLabel } from "../../lib/format";
 import { crumbs, routes } from "../../lib/routes";
 
 const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.data.year);
@@ -14,15 +15,15 @@ const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : ""
     title="Årsmeldinger"
     lead="Årsmeldingene gir et sammendrag av aktiviteten i laget og legges fram på årsmøtet hvert år."
     crumbs={crumbs({ label: "Om oss", href: routes.about() })}
-    width="narrow"
   />
-  <div class="wrap-narrow pb-16">
-    <ul class="grid gap-2">
+  <div class="wrap pb-16">
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {
         reports.map((r) => (
-          <li class="card py-4">
-            <h2 class="text-h3"><a href={routes.report(r.id)}>{r.data.title}</a></h2>
-            <p class="meta mt-1">Legges fram på årsmøtet {r.data.year + 1}</p>
+          <li class="card flex flex-col rounded-sm bg-paper-sunk p-6 sm:p-7">
+            <p class="font-serif text-5xl leading-none font-medium text-rust tabular-nums">{r.data.year}</p>
+            <h2 class="mt-4 text-h3"><a href={routes.report(r.id)}>{r.data.title}</a></h2>
+            <p class="meta mt-auto pt-4">{meetingLabel(r.data)}</p>
           </li>
         ))
       }

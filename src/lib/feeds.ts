@@ -138,10 +138,14 @@ export function icsEvent(event: CalendarEvent, now = new Date()): string {
     `DTSTAMP:${icsUtc(now)}`,
   ];
   if (event.startTime) {
+    const HOUR = 60 * 60 * 1000;
     const start = osloToUtc(event.date, event.startTime);
-    const end = event.endTime
-      ? osloToUtc(event.endDate ?? event.date, event.endTime)
-      : new Date(start.getTime() + 2 * 60 * 60 * 1000); // assume two hours
+    const lastDay = event.endDate ?? event.date;
+    // Without an end time, assume two hours on the last day (a multi-day event
+    // ends on its end date, not two hours after it starts).
+    let end = event.endTime ? osloToUtc(lastDay, event.endTime) : new Date(osloToUtc(lastDay, event.startTime).getTime() + 2 * HOUR);
+    // 19:00–01:00 on one date runs past midnight: end on the next day.
+    if (end <= start) end = osloToUtc(addDays(lastDay, 1), event.endTime ?? event.startTime);
     lines.push(`DTSTART:${icsUtc(start)}`, `DTEND:${icsUtc(end)}`);
   } else {
     lines.push(

@@ -8,7 +8,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LANDING_PAGES } from "../../src/lib/content-schemas";
 import { RESERVED_SLUGS, routes } from "../../src/lib/routes";
-import { FOLDERS, ROOT, imageRefs, parseEntry, readEntries, type CollectionKey } from "../helpers/content";
+import { FOLDERS, ROOT, imageRefs, isPublished, parseEntry, readEntries, readPublished, type CollectionKey } from "../helpers/content";
 import wikipedia from "../../src/data/wikipedia.json";
 import { lookupArticle, normalizeWikipediaUrl, type WikipediaCache } from "../../src/lib/wikipedia";
 
@@ -105,6 +105,7 @@ describe("cross-references", () => {
 
 describe("internal links in content", () => {
   // Routes that exist for the current content (mirrors src/pages via src/lib/routes).
+  // Only published entries get a page: a link to an unpublished one is a 404.
   const valid = new Set<string>([
     routes.home(),
     routes.history(),
@@ -120,19 +121,20 @@ describe("internal links in content", () => {
     routes.membership(),
     routes.privacy(),
     routes.search(),
-    ...readEntries("pages").flatMap((p) =>
+    ...readPublished("pages").flatMap((p) =>
       p.data.section === "historie" ? [routes.article(p.id)] : p.data.section === "om-oss" ? [routes.aboutPage(p.id)] : []
     ),
-    ...readEntries("places").map((p) => routes.place(p.id)),
-    ...readEntries("photos").map((p) => routes.photo(p.id)),
-    ...readEntries("news").map((n) => routes.newsItem(n.id)),
-    ...readEntries("events").map((e) => routes.event(e.id)),
-    ...readEntries("productCategories").map((c) => routes.productCategory(c.id)),
-    ...readEntries("reports").map((r) => routes.report(r.id)),
+    ...readPublished("places").map((p) => routes.place(p.id)),
+    ...readPublished("photos").map((p) => routes.photo(p.id)),
+    ...readPublished("news").map((n) => routes.newsItem(n.id)),
+    ...readPublished("events").map((e) => routes.event(e.id)),
+    ...readPublished("productCategories").map((c) => routes.productCategory(c.id)),
+    ...readPublished("reports").map((r) => routes.report(r.id)),
   ]);
 
   it("links only to pages that exist", () => {
-    const broken = all.flatMap((e) => {
+    // Unpublished entries aren't built, so their own links don't matter.
+    const broken = all.filter(isPublished).flatMap((e) => {
       const links = [
         ...[...e.body.matchAll(/\]\((\/[^)\s#]*)/g)].map((m) => m[1]),
         ...(typeof e.data.link === "string" ? [e.data.link] : []),

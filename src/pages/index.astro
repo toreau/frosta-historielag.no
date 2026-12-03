@@ -10,7 +10,7 @@ import FrostaMap from "../components/FrostaMap.astro";
 import MembershipBand from "../components/MembershipBand.astro";
 import site from "../data/site.json";
 import { getEvents, getLanding, getNews, getPhotos, getPlaces, getPublished, getTimeline } from "../lib/content";
-import { emphasisHtml, formatDayMonth, osloToday, yearLabel } from "../lib/format";
+import { emphasisHtml, firstSentence, formatDayMonth, osloToday, romanToInt, timelineLabel } from "../lib/format";
 import { photoDate, photoOfTheMonth } from "../lib/photos";
 import { routes } from "../lib/routes";
 
@@ -22,13 +22,16 @@ const ideas = await getLanding("aktuelt");
 const { Content: IdeasText } = await render(ideas);
 const photos = await getPhotos();
 const today = osloToday();
-const featured = photoOfTheMonth(photos, today);
+// «Månedens bilde» comes from the photos marked «Fremhevet», or from all.
+const candidates = photos.some((p) => p.data.featured) ? photos.filter((p) => p.data.featured) : photos;
+const featured = photoOfTheMonth(candidates, today);
 // Landscape photos fill the mosaic and the archive tile; upright portraits
 // make the genealogy tile's family album.
 const others = photos.filter((p) => p.id !== featured?.id);
 const landscape = others.filter((p) => p.data.image.width >= p.data.image.height);
 const strip = featured ? landscape.slice(0, 4) : [];
-const tilePhotos = landscape.slice(4, 8);
+// The tile reuses the first photos when there are too few for both.
+const tilePhotos = landscape.length >= 8 ? landscape.slice(4, 8) : landscape.slice(0, 4);
 const portraits = photos
   .filter((p) => p.data.themes.includes("portretter") && p.data.image.height > p.data.image.width)
   .slice(0, 3);
@@ -53,7 +56,6 @@ const highlighted = (isChristmas ? ["kalender", "arbok", "frostabokene"] : ["fro
   .filter((c) => c !== undefined);
 
 // Entrance tiles: each section's own ingress (first sentence), editable in the CMS.
-const firstSentence = (text = "") => text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
 const hubText = async (id: string) => firstSentence((await getLanding(id)).data.ingress);
 const tiles = {
   history: await hubText("historie"),
@@ -67,11 +69,18 @@ const historyPlace =
     .map((id) => places.find((p) => p.id === id && p.data.image))
     .find((p) => p !== undefined) ?? places.find((p) => p.data.image);
 
+// The series is as long as its highest volume number («Frostaboka bind XIII»):
+// not every volume is for sale, and «Rekkefølge» is only a sort key.
+const volumeNumbers = volumes.flatMap((v) => {
+  const numeral = v.data.name.match(/\bbind\s+([IVXLC]+)\b/i)?.[1];
+  return numeral ? [romanToInt(numeral)] : [];
+});
+
 // Key figures, counted from the content so they never go stale.
 const stats = [
   { value: String(site.founded), label: `Stiftet ${formatDayMonth(site.foundedDate)}`, href: routes.about() },
-  ...(volumes.length > 0
-    ? [{ value: String(Math.max(...volumes.map((v) => v.data.order))), label: "bind av Frostaboka", href: routes.productCategory("frostabokene") }]
+  ...(volumeNumbers.length > 0
+    ? [{ value: String(Math.max(...volumeNumbers)), label: "bind av Frostaboka", href: routes.productCategory("frostabokene") }]
     : []),
   { value: String(places.length), label: "historiske steder", href: routes.places() },
   { value: String(timeline.length), label: "hendelser på tidslinjen", href: routes.timeline() },
@@ -86,21 +95,27 @@ const stats = [
         <p class="display mt-6" set:html={emphasisHtml(page.data.title)} />
         {page.data.ingress && <p class="lead mt-8 max-w-[44ch]">{page.data.ingress}</p>}
         <div class="mt-10 flex flex-wrap gap-3">
-          <a href={routes.history()} class="btn btn-primary">Utforsk historien</a>
+          <a href={routes.history()} class="btn btn-primary">Utforsk historien</a>{" "}
           <a href={routes.photos()} class="btn btn-ghost">Se bildearkivet</a>
         </div>
       </div>
       {
         page.data.image && (
           <figure class="edge-photo bleed-media">
+            {/* The photo covers a box taller than its width, so it is drawn far
+                wider than half the window: ask for the largest file. */}
             <Image
               src={page.data.image}
               alt={page.data.imageAlt ?? ""}
-              sizes="(min-width: 1024px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 90vw, 100vw"
               priority
               class="object-[62%_50%]"
             />
-            {page.data.imageCaption && <figcaption class="overlay-caption sm:px-6 sm:pb-5">{page.data.imageCaption}</figcaption>}
+            {(page.data.imageCaption || page.data.imageCredit) && (
+              <figcaption class="overlay-caption sm:px-6 sm:pb-5">
+                {[page.data.imageCaption, page.data.imageCredit].filter(Boolean).join(" · ")}
+              </figcaption>
+            )}
           </figure>
         )
       }
@@ -114,7 +129,7 @@ const stats = [
         stats.map((stat) => (
           <li>
             <a href={stat.href} class="group block no-underline">
-              <span class="stat-value">{stat.value}</span>
+              <span class="stat-value">{stat.value}</span>{" "}
               <span class="stat-label group-hover:text-rust">{stat.label}</span>
             </a>
           </li>
@@ -174,12 +189,14 @@ const stats = [
         <h3 class="kicker">Kommende arrangementer</h3>
         {
           upcoming.length > 0 && (
-            <ul data-upcoming data-empty-target="ingen-arrangementer" class="mt-2">
-              {upcoming.slice(0, 2).map((event) => <EventItem event={event} compact />)}
+            // Every upcoming event is in the list but only two show: when the
+            // date script removes a past one, the next one moves up.
+            <ul data-upcoming data-empty-target="ingen-arrangementer" class="mt-2 [&>li:nth-child(n+3)]:hidden">
+              {upcoming.map((event) => <EventItem event={event} compact />)}
             </ul>
           )
         }
-        <div id="ingen-arrangementer" hidden={upcoming.length > 0} class="mt-3">
+        <div id="ingen-arrangementer" hidden={upcoming.length > 0} class="mt-3" data-pagefind-ignore>
           <p class="font-serif text-2xl leading-snug">Ingen kommende arrangementer akkurat nå.</p>
           <div class="mt-3 text-ink-soft [&_p+p]:mt-2"><IdeasText /></div>
         </div>
@@ -253,7 +270,7 @@ const stats = [
             milestones.map((m) => (
               <li class="col-span-2 grid grid-cols-subgrid items-baseline gap-x-6">
                 <p class="font-serif text-4xl leading-none font-medium whitespace-nowrap text-rust tabular-nums sm:text-5xl">
-                  {m.data.label ?? yearLabel(m.data.year, m.data.approx)}
+                  {timelineLabel(m.data)}
                 </p>
                 <p class="text-lg leading-snug font-medium">
                   <a class="link" href={`${routes.timeline()}#${m.id}`}>{m.data.title}</a>
@@ -265,7 +282,8 @@ const stats = [
         <a href={routes.timeline()} class="btn btn-ghost mt-8">Se hele tidslinjen</a>
       </div>
       <div>
-        <FrostaMap places={mapPlaces} hrefFor={(id) => routes.place(id)} />
+        {/* Unnumbered: there is no numbered list here to match the markers. */}
+        <FrostaMap places={mapPlaces} hrefFor={(id) => routes.place(id)} numbered={false} />
         <p class="mt-4">
           <a href={routes.places()} class="more">Utforsk de historiske stedene</a>
         </p>

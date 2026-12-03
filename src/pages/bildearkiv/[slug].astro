@@ -38,6 +38,10 @@ const subject = encodeURIComponent(`Bildearkivet: ${title}`);
 // it inside the window and under 78 % of its height).
 const shownWidth = Math.min(image.width * 2, 1100);
 const shownHeight = Math.round((shownWidth / image.width) * image.height);
+// With a display width above the scan's, Astro would only offer breakpoints
+// below the original in srcset (a 476 px scan got just 320w). List them
+// explicitly and end with the original, so the full scan is what gets shown.
+const widths = [...[320, 480, 640, 800, 1000].filter((w) => w < image.width), image.width];
 ---
 
 <Layout title={title} description={`${alt}. Fra bildearkivet til ${site.name}.`} image={image} searchType="Foto">
@@ -50,6 +54,7 @@ const shownHeight = Math.round((shownWidth / image.width) * image.height);
         alt={alt}
         width={shownWidth}
         height={shownHeight}
+        widths={widths}
         sizes={`(min-width: ${shownWidth}px) ${shownWidth}px, 100vw`}
         fit="contain"
         priority
@@ -74,11 +79,11 @@ const shownHeight = Math.round((shownWidth / image.width) * image.height);
   <div class="wrap grid gap-10 py-10 sm:py-14 lg:grid-cols-12 lg:gap-16">
     <div class="grid content-start gap-8 lg:col-span-7">
       <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-3 text-lg">
-        {dating && (<><dt class="meta">Datering</dt><dd>{decade ? <a class="link" href={routes.photosByDecade(decade)}>{dating}</a> : dating}</dd></>)}
-        {knownPlaces.length > 0 && (<><dt class="meta">Sted</dt><dd>{knownPlaces.map((id, i) => (<>{i > 0 && ", "}<a class="link" href={routes.place(id)}>{placeNames.get(id)}</a></>))}</dd></>)}
-        {themes.length > 0 && (<><dt class="meta">Tema</dt><dd>{themes.map((t, i) => (<>{i > 0 && ", "}<a class="link" href={routes.photosByTheme(t)}>{THEMES[t]}</a></>))}</dd></>)}
-        {photographer && (<><dt class="meta">Fotograf</dt><dd>{photographer}</dd></>)}
-        {source && (<><dt class="meta">Kilde</dt><dd>{source}</dd></>)}
+        {dating && (<><dt class="meta">Datering</dt>{" "}<dd>{decade ? <a class="link" href={routes.photosByDecade(decade)}>{dating}</a> : dating}</dd>{" "}</>)}
+        {knownPlaces.length > 0 && (<><dt class="meta">Sted</dt>{" "}<dd>{knownPlaces.map((id, i) => (<>{i > 0 && ", "}<a class="link" href={routes.place(id)}>{placeNames.get(id)}</a></>))}</dd>{" "}</>)}
+        {themes.length > 0 && (<><dt class="meta">Tema</dt>{" "}<dd>{themes.map((t, i) => (<>{i > 0 && ", "}<a class="link" href={routes.photosByTheme(t)}>{THEMES[t]}</a></>))}</dd>{" "}</>)}
+        {photographer && (<><dt class="meta">Fotograf</dt>{" "}<dd>{photographer}</dd>{" "}</>)}
+        {source && (<><dt class="meta">Kilde</dt>{" "}<dd>{source}</dd>{" "}</>)}
       </dl>
       {photo.body?.trim() && <div class="prose"><Content /></div>}
     </div>

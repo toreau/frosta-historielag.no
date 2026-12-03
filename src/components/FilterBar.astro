@@ -31,15 +31,18 @@ const groups = [
       group.items.length > 0 && (
         <div class="grid gap-2 sm:grid-cols-[6rem_1fr]">
           <h2 class="kicker pt-1.5">{group.title}</h2>
-          <ul class="flex flex-wrap gap-2">
+          {/* On phones each group is one row that scrolls sideways, so the
+              filters don't push the first photos two screens down. */}
+          <ul class="flex flex-wrap gap-2 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 max-sm:py-1">
             {group.items.map((item) => (
-              <li>
+              <li class="shrink-0">
                 <a
                   href={group.href(item.key)}
                   aria-current={isActive(group.kind, item.key) ? "page" : undefined}
-                  class="inline-flex items-center gap-1.5 rounded-full border border-rule px-3 py-1 text-small no-underline hover:border-ink aria-[current]:border-rust aria-[current]:bg-rust aria-[current]:text-paper-raised"
+                  class="group inline-flex items-center gap-1.5 rounded-full border border-rule px-3 py-1 text-small no-underline hover:border-ink aria-[current]:border-rust aria-[current]:bg-rust aria-[current]:text-paper-raised"
                 >
-                  {item.label} <span class="tabular-nums opacity-70">{item.count}</span>
+                  {/* Full strength on the active chip: 70 % white on rust is under 4.5:1. */}
+                  {item.label} <span class="tabular-nums opacity-70 group-aria-[current]:opacity-100">{item.count}</span>
                 </a>
               </li>
             ))}

@@ -12,7 +12,7 @@ import { lookupArticle, type WikipediaCache } from "../../../lib/wikipedia";
 import Icon from "../../../components/ui/Icon.astro";
 import { getPhotos, getPlaces, getTimeline } from "../../../lib/content";
 import { PLACE_TYPES } from "../../../lib/content-schemas";
-import { yearLabel } from "../../../lib/format";
+import { timelineLabel } from "../../../lib/format";
 import { norgeskartUrl } from "../../../lib/geo";
 import { jsonLd } from "../../../lib/jsonld";
 import { crumbs, routes } from "../../../lib/routes";
@@ -24,7 +24,10 @@ export async function getStaticPaths() {
 const { place } = Astro.props;
 const { Content } = await render(place);
 const hasBody = Boolean(place.body?.trim());
-const { name, subtitle, type, location, locationSource, period, summary, image, imageAlt, imageCaption, imageCredit, wikipedia } = place.data;
+const { name, subtitle, type, location, locationSource, period, summary, image, imageAlt, imageCaption, imageCredit, wikipedia, showOnMap } = place.data;
+// The overview map only lists (and anchors) places shown on it; the others
+// sit in «Andre steder i arkivet».
+const listAnchor = showOnMap ? `#sted-${place.id}` : "#andre-steder";
 const wiki = lookupArticle(wikipediaCache as WikipediaCache, wikipedia);
 const photos = (await getPhotos()).filter((p) => p.data.places.includes(place.id));
 const events = (await getTimeline()).filter((t) => t.data.place === place.id);
@@ -59,13 +62,13 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
     </div>
     <aside class="grid content-start gap-8 lg:sticky lg:top-8 lg:self-start">
       <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
-        <dt class="meta">Type</dt>
-        <dd>{PLACE_TYPES[type]}</dd>
+        <dt class="meta">Type</dt>{" "}
+        <dd>{PLACE_TYPES[type]}</dd>{" "}
         {
           period && (
             <>
-              <dt class="meta">Periode</dt>
-              <dd>{period}</dd>
+              <dt class="meta">Periode</dt>{" "}
+              <dd>{period}</dd>{" "}
             </>
           )
         }
@@ -74,7 +77,7 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
         location && (
           <FrostaMap
             places={[{ id: place.id, name, lat: location.lat, lon: location.lon }]}
-            hrefFor={(id) => `${routes.places()}#sted-${id}`}
+            hrefFor={() => `${routes.places()}${listAnchor}`}
             numbered={false}
           />
         )
@@ -97,7 +100,7 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
               {events.map((e) => (
                 <li>
                   <a class="link" href={`${routes.timeline()}#${e.id}`}>
-                    <span class="font-serif text-rust tabular-nums">{e.data.label ?? yearLabel(e.data.year, e.data.approx)}</span>{" "}
+                    <span class="font-serif text-rust tabular-nums">{timelineLabel(e.data)}</span>{" "}
                     {e.data.title}
                   </a>
                 </li>

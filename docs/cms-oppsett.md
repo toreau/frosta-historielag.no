@@ -7,9 +7,11 @@ og Cloudflare Pages bygger siden på nytt (ca. 2 minutter).
 - **Kode:** `public/admin/index.html` laster `/admin/sveltia-cms.js`, som `scripts/copy-sveltia.mjs` kopierer fra
   `node_modules/@sveltia/cms` ved hvert bygg (versjonen styres i `package.json` og dekkes av `npm audit`/Dependabot).
 - **Konfigurasjon:** `src/cms/config.ts` → bygges til `/admin/config.json`. Felter og valglister hentes fra
-  `src/lib/content-schemas.ts`, og `tests/unit/cms.test.ts` feiler hvis CMS-et og skjemaene ikke stemmer overens.
+  `src/lib/content-schemas.ts`, og `tests/unit/cms.test.ts` feiler hvis CMS-et har felt som skjemaene ikke kjenner.
+  Lengde-, mønster- og tallgrensene i CMS-et speiler skjemaene, slik at CMS-et stopper det meste bygget ville avvist.
 - **Bilder** lagres i samme mappe som oppføringen (`src/content/<samling>/<slug>/`). Store bilder skaleres ned til
-  maks 3000 px og lagres som WebP i nettleseren før opplasting; HEIC fra mobil konverteres.
+  maks 3000 px og lagres som WebP i nettleseren før opplasting; HEIC fra mobil konverteres (det trenger
+  WebAssembly, derfor `'wasm-unsafe-eval'` i admin-CSP-en).
 
 ## 1. GitHub OAuth-app (innlogging)
 
@@ -62,6 +64,19 @@ Hold redaktørlisten kort, og krev 2FA på GitHub-kontoene.
 
 Grensesnittet vises på norsk når nettleseren er satt til norsk (eller velges i CMS-ets innstillinger).
 
+## 5. Nattlig bygging
+
+Noe på nettsiden avhenger av datoen: «Månedens bilde», hvilke arrangementer som er kommende, rekkefølgen på
+utgivelsene i julesesongen og ©-året. Cloudflare bygger bare når noe endres i repoet, så
+`.github/workflows/rebuild.yml` ber Cloudflare bygge på nytt hver natt. Det trenger en deploy hook:
+
+1. Cloudflare Dashboard → Workers & Pages → `frosta-historielag` → **Settings** → **Builds** → **Deploy hooks** →
+   **Add deploy hook** (navn f.eks. «Nattlig», gren `main`). Kopier adressen.
+2. GitHub → repoet → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+   navn `CLOUDFLARE_DEPLOY_HOOK`, verdi adressen fra steg 1.
+
+Uten hemmeligheten gjør jobben ingenting. Den kan også kjøres for hånd under **Actions** → **Nightly rebuild**.
+
 ## Teste lokalt
 
 `npm run dev`, åpne `http://localhost:4321/admin/index.html` i Chrome eller Edge og velg **Work with Local Repository**
@@ -72,7 +87,9 @@ Grensesnittet vises på norsk når nettleseren er satt til norsk (eller velges i
 | Symptom | Årsak |
 |---|---|
 | Feilmelding om konfigurasjonen | Feil i `src/cms/config.ts`; kjør `npx vitest run tests/unit/cms.test.ts` |
-| «OAuth is not configured» | `DECAP_OAUTH_ORIGIN` mangler eller er feil |
-| «Failed to authenticate» | Feil Client ID/Secret, eller callback-URL-en i OAuth-appen stemmer ikke eksakt |
+| «OAuth is not configured» | `DECAP_OAUTH_ORIGIN` mangler eller er feil i miljøet Production (steg 2) |
+| «GitHub ga ingen tilgangsnøkkel» (TOKEN_REQUEST_FAILED) | Feil Client ID/Secret, eller callback-URL-en i OAuth-appen stemmer ikke eksakt |
+| «Innloggingen ble avbrutt» (AUTH_CODE_REQUEST_FAILED) | Redaktøren trykket Avbryt hos GitHub, eller appen ble avvist |
+| «Innloggingen er utløpt» (CSRF_DETECTED) | Mer enn 10 minutter hos GitHub, eller innloggingen ble startet i en annen fane |
 | Lagring feiler med 403/409 | Redaktøren mangler skrivetilgang, eller rulesettet mangler unntaket i steg 3 |
 | Endringen synes ikke på nettsiden | Vent på Cloudflare-bygget; se byggeloggen hvis et bilde eller felt er ugyldig |

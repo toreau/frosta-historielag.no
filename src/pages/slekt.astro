@@ -68,6 +68,7 @@ const facts = sources?.data.facts ?? [];
                   src={photo.data.image}
                   alt=""
                   width={280}
+                  loading="eager"
                   class="aspect-[3/4] w-full rounded-sm object-cover object-top"
                 />
                 <span class="sr-only font-serif text-sm leading-snug italic group-hover:underline sm:not-sr-only sm:mt-2 sm:block">
@@ -105,7 +106,7 @@ const facts = sources?.data.facts ?? [];
               )}
               <a class="btn btn-primary" href={orderLink(basen.data.orderSubject ?? basenName)} aria-label={`Bestill ${basenName}`}>
                 Bestill
-              </a>
+              </a>{" "}
               <a class="btn btn-ghost" href={routes.productCategory(basen.id)}>
                 Les mer om {basenTitle}
               </a>
@@ -162,8 +163,8 @@ const facts = sources?.data.facts ?? [];
             <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-5">
               {facts.map((fact) => (
                 <div class="flex flex-col-reverse justify-end">
-                  <dt class="meta mt-2 max-w-[14ch]">{fact.label}</dt>
-                  <dd class="font-serif text-3xl font-medium whitespace-nowrap text-rust tabular-nums">{fact.value}</dd>
+                  <dt class="meta mt-2 max-w-[14ch]">{fact.label}</dt>{" "}
+                  <dd class="font-serif text-3xl font-medium whitespace-nowrap text-rust tabular-nums">{fact.value}</dd>{" "}
                 </div>
               ))}
             </dl>
@@ -175,7 +176,7 @@ const facts = sources?.data.facts ?? [];
       <div class="prose [&>:first-child]:mt-0"><Content /></div>
       <aside class="mt-10">
         <h2 class="kicker">Kontakt historielaget</h2>
-        <p class="mt-2">{site.officeHours} på Tun, {site.address}.</p>
+        <p class="mt-2">{site.officeHours} på {site.address}.</p>
         <ul class="mt-4 flex flex-wrap gap-3">
           <li>
             <a class="btn btn-primary" href={`mailto:${site.email}?subject=${encodeURIComponent("Slektsgransking")}`}>

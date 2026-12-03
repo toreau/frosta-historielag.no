@@ -29,7 +29,7 @@ const news = await getNews();
             </ul>
           )
         }
-        <p id="ingen-kommende" hidden={upcoming.length > 0} class="lead text-ink">
+        <p id="ingen-kommende" hidden={upcoming.length > 0} class="lead text-ink" data-pagefind-ignore>
           Ingen kommende arrangementer akkurat nå. Følg med her – eller se{" "}
           <a class="link" href={routes.events()}>tidligere arrangementer</a>.
         </p>
@@ -38,7 +38,7 @@ const news = await getNews();
         <h3 class="kicker">Har du en idé?</h3>
         <div class="mt-3 [&_p+p]:mt-2"><Content /></div>
         <p class="mt-4">
-          <a class="link inline-flex items-center gap-1.5" href={`mailto:${site.email}`}><Icon name="mail" size={18} /> {site.email}</a>
+          <a class="link inline-flex items-center gap-1.5 [overflow-wrap:anywhere]" href={`mailto:${site.email}`}><Icon name="mail" size={18} /> {site.email}</a>
         </p>
       </aside>
     </section>

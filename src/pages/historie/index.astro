@@ -7,7 +7,7 @@ import SectionHead from "../../components/SectionHead.astro";
 import FrostaMap from "../../components/FrostaMap.astro";
 import WikipediaArticle from "../../components/WikipediaArticle.astro";
 import { getLanding, getPagesInSection, getPlaces, getTimeline } from "../../lib/content";
-import { yearLabel } from "../../lib/format";
+import { formatLooseDate, timelineLabel } from "../../lib/format";
 import { crumbs, routes } from "../../lib/routes";
 
 const page = await getLanding("historie");
@@ -31,7 +31,8 @@ const articles = await getPagesInSection("historie");
     {
       headerPlace?.data.image && (
         <figure slot="visual" class="edge-photo bleed-media">
-          <Image src={headerPlace.data.image} alt={headerPlace.data.imageAlt ?? ""} sizes="(min-width: 1024px) 50vw, 100vw" priority />
+          {/* Covers a box taller than wide: drawn wider than half the window. */}
+          <Image src={headerPlace.data.image} alt={headerPlace.data.imageAlt ?? ""} sizes="(min-width: 1024px) 90vw, 100vw" priority />
           <figcaption class="overlay-caption sm:px-6 sm:pb-5">
             <a class="link" href={routes.place(headerPlace.id)}>{headerPlace.data.name}</a>
           </figcaption>
@@ -46,6 +47,7 @@ const articles = await getPagesInSection("historie");
       <FrostaMap
         places={places.map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }))}
         hrefFor={(id) => routes.place(id)}
+        numbered={false}
         class="lg:sticky lg:top-8 lg:self-start"
       />
       <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2">
@@ -82,7 +84,7 @@ const articles = await getPagesInSection("historie");
           teaser.map((entry) => (
             <li>
               <p class="font-serif text-4xl leading-none font-medium text-rust tabular-nums">
-                {entry.data.label ?? yearLabel(entry.data.year, entry.data.approx)}
+                {timelineLabel(entry.data)}
               </p>
               <p class="mt-2 text-lg leading-snug font-medium">
                 <a class="link" href={`${routes.timeline()}#${entry.id}`}>{entry.data.title}</a>
@@ -100,7 +102,7 @@ const articles = await getPagesInSection("historie");
       {
         articles.map((article) => (
           <li class="card flex flex-col rounded-sm bg-paper-raised p-6 sm:p-7">
-            {article.data.date && <p class="meta">{article.data.date}</p>}
+            {article.data.date && <p class="meta">{formatLooseDate(article.data.date)}</p>}
             <h3 class="mt-1 text-h3">
               <a href={routes.article(article.id)}>{article.data.title}</a>
             </h3>

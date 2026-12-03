@@ -34,15 +34,26 @@ export interface RawEntry {
   collection: CollectionKey;
   file: string;
   dir: string;
+  /** Frontmatter with dates kept as strings (handy for test expectations). */
   data: Record<string, any>;
+  /** The frontmatter source, for validating it the way Astro reads it. */
+  frontmatter: string;
   body: string;
 }
 
-function splitFrontmatter(file: string): { data: Record<string, any>; body: string } {
+function splitFrontmatter(file: string): { data: Record<string, any>; frontmatter: string; body: string } {
   const raw = readFileSync(file, "utf8");
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!match) throw new Error(`Missing frontmatter: ${path.relative(ROOT, file)}`);
-  return { data: parse(match[1]) ?? {}, body: match[2] };
+  return { data: parse(match[1]) ?? {}, frontmatter: match[1], body: match[2] };
+}
+
+/**
+ * Frontmatter parsed like Astro does (@astrojs/internal-helpers parseYaml):
+ * with the timestamp tag, an unquoted 1955-06-17 becomes a Date.
+ */
+export function parseFrontmatterLikeAstro(source: string): Record<string, any> {
+  return parse(source, { customTags: ["timestamp"], merge: true }) ?? {};
 }
 
 /** All entries of a collection (folder entries; reports are flat files). */
@@ -76,7 +87,7 @@ export function schemaFor(collection: CollectionKey): z.ZodType {
 }
 
 export function parseEntry(entry: RawEntry) {
-  return schemaFor(entry.collection).safeParse(entry.data);
+  return schemaFor(entry.collection).safeParse(parseFrontmatterLikeAstro(entry.frontmatter));
 }
 
 type Site = typeof import("../../src/data/site.json");

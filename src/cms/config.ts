@@ -27,14 +27,18 @@ const options = (map: Record<string, string>) => Object.entries(map).map(([value
 
 // ---------- Reusable fields ----------
 
-const title = (label = "Tittel"): Field => ({ name: "title", label, widget: "string" });
-const ingress = (required = false, hint?: string): Field => ({
+// Limits mirror the content schemas, so the CMS stops a save the build would
+// reject (a failed build keeps the old site and blocks every later save).
+const title = (label = "Tittel"): Field => ({ name: "title", label, widget: "string", minlength: 2 });
+const ingress = (required = false, hint?: string, limits: { minlength?: number; maxlength?: number } = {}): Field => ({
   name: "ingress",
   label: "Ingress",
   widget: "text",
   required,
   hint: hint ?? "Kort innledning som vises øverst og i lister (1–2 setninger).",
+  ...limits,
 });
+const LOOSE_DATE = ["^\\d{4}(-\\d{2}(-\\d{2})?)?$", "Skriv året (2023), måneden (2023-12) eller datoen (2023-12-24)"];
 const date = (name: string, label: string, required = true): Field => ({
   name,
   label,
@@ -73,7 +77,7 @@ const wikipedia = (hint = ""): Field => ({
   pattern: [WIKIPEDIA_URL.source, "Lim inn lenken til en artikkel på no.wikipedia.org eller nn.wikipedia.org"],
 });
 
-const body = (label = "Tekst", required = false): Field => ({
+const body = (label = "Tekst", required = false, images = true): Field => ({
   name: "body",
   label,
   widget: "markdown",
@@ -81,19 +85,25 @@ const body = (label = "Tekst", required = false): Field => ({
   // Rich text only: raw HTML in Markdown is not sanitised by the site.
   modes: ["rich_text"],
   buttons: ["bold", "italic", "link", "heading-two", "heading-three", "quote", "bulleted-list", "numbered-list"],
-  editor_components: ["image"],
+  editor_components: images ? ["image"] : [],
 });
-const imageFields = (required = false): Field[] => [
-  { name: "image", label: "Bilde", widget: "image", required },
+/** Image, alt text and (where the site shows them) caption and credit. */
+const imageFields = ({ hint, caption = true }: { hint?: string; caption?: boolean } = {}): Field[] => [
+  { name: "image", label: "Bilde", widget: "image", required: false, ...(hint && { hint }) },
   {
     name: "imageAlt",
     label: "Alternativ tekst",
     widget: "string",
     required: false,
+    minlength: 3,
     hint: "Beskriv hva bildet viser, for skjermlesere. Påkrevd når det er valgt et bilde.",
   },
-  { name: "imageCaption", label: "Bildetekst", widget: "string", required: false },
-  { name: "imageCredit", label: "Kreditering", widget: "string", required: false, hint: "F.eks. «Foto: Ola Nordmann»." },
+  ...(caption
+    ? [
+        { name: "imageCaption", label: "Bildetekst", widget: "string", required: false },
+        { name: "imageCredit", label: "Kreditering", widget: "string", required: false, hint: "F.eks. «Foto: Ola Nordmann»." },
+      ]
+    : []),
 ];
 const placeRelation = (name: string, label: string, multiple: boolean): Field => ({
   name,
@@ -165,7 +175,7 @@ export function cmsConfig(siteUrl: string) {
         fields: [
           title(),
           date("date", "Dato"),
-          ingress(true),
+          ingress(true, undefined, { minlength: 10, maxlength: 400 }),
           ...imageFields(),
           placeRelation("places", "Steder", true),
           published,
@@ -187,7 +197,7 @@ export function cmsConfig(siteUrl: string) {
           { name: "endTime", label: "Klokkeslett (slutt)", widget: "string", required: false, pattern: ["^([01]\\d|2[0-3])[:.][0-5]\\d$", "Skriv klokkeslett som TT:MM"] },
           { name: "location", label: "Sted (adresse eller lokale)", widget: "string", required: false },
           placeRelation("place", "Historisk sted", false),
-          ingress(),
+          ingress(false, undefined, { maxlength: 400 }),
           ...imageFields(),
           published,
           body(),
@@ -204,17 +214,18 @@ export function cmsConfig(siteUrl: string) {
         fields: [
           title("Tittel / bildetekst"),
           { name: "image", label: "Bilde", widget: "image" },
-          { name: "alt", label: "Alternativ tekst", widget: "string", hint: "Beskriv hva bildet viser, for skjermlesere." },
+          { name: "alt", label: "Alternativ tekst", widget: "string", minlength: 3, hint: "Beskriv hva bildet viser, for skjermlesere." },
           { name: "year", label: "År", widget: "number", value_type: "int", required: false, min: 1800, max: 2100 },
-          { name: "yearEnd", label: "Til år", widget: "number", value_type: "int", required: false, hint: "Bare for bilder fra en periode, f.eks. 1929–1931." },
+          { name: "yearEnd", label: "Til år", widget: "number", value_type: "int", required: false, min: 1800, max: 2100, hint: "Bare for bilder fra en periode, f.eks. 1929–1931." },
           { name: "approx", label: "Omtrentlig år (ca.)", widget: "boolean", default: false, required: false },
-          { name: "decade", label: "Tiår", widget: "number", value_type: "int", step: 10, required: false, hint: "Bare når året er ukjent, men tiåret kjent (f.eks. 1950)." },
+          // Sveltia doesn't enforce `step`; the pattern does.
+          { name: "decade", label: "Tiår", widget: "number", value_type: "int", step: 10, required: false, pattern: ["^\\d{3}0$", "Skriv tiåret som et årstall som slutter på 0, f.eks. 1950"], hint: "Bare når året er ukjent, men tiåret kjent (f.eks. 1950)." },
           { name: "dateText", label: "Datering i fritekst", widget: "string", required: false, hint: "F.eks. «før 1914» eller «tidlig 1950-tall»." },
           placeRelation("places", "Steder", true),
           { name: "themes", label: "Tema", widget: "select", multiple: true, required: false, options: options(THEMES) },
           { name: "photographer", label: "Fotograf", widget: "string", required: false },
           { name: "source", label: "Kilde / eier", widget: "string", required: false },
-          { name: "featured", label: "Fremhevet", widget: "boolean", default: false, required: false },
+          { name: "featured", label: "Fremhevet", widget: "boolean", default: false, required: false, hint: "Månedens bilde på forsiden velges blant de fremhevede bildene (eller blant alle, hvis ingen er fremhevet)." },
           order,
           published,
           body("Beskrivelse"),
@@ -236,7 +247,7 @@ export function cmsConfig(siteUrl: string) {
           { name: "locationSource", label: "Kilde for plasseringen", widget: "string", required: false },
           { name: "showOnMap", label: "Vis på kartet over historiske steder", widget: "boolean", default: false, required: false },
           { name: "period", label: "Periode", widget: "string", required: false, hint: "F.eks. «ca. 900 – 1500-tallet»." },
-          { name: "summary", label: "Kort beskrivelse", widget: "text", required: false },
+          { name: "summary", label: "Kort beskrivelse", widget: "text", required: false, maxlength: 320 },
           ...imageFields(),
           wikipedia(),
           order,
@@ -252,17 +263,17 @@ export function cmsConfig(siteUrl: string) {
         summary: "{{year}} – {{title}}",
         sortable_fields: { fields: ["year", "title"], default: { field: "year", direction: "ascending" } },
         fields: [
-          { name: "year", label: "År", widget: "number", value_type: "int", hint: "Bruk minus for år før Kristus, f.eks. -1500." },
-          { name: "yearEnd", label: "Til år", widget: "number", value_type: "int", required: false },
+          { name: "year", label: "År", widget: "number", value_type: "int", min: -10000, max: 2100, hint: "Bruk minus for år før Kristus, f.eks. -1500." },
+          { name: "yearEnd", label: "Til år", widget: "number", value_type: "int", required: false, min: -10000, max: 2100 },
           { name: "approx", label: "Omtrentlig (ca.)", widget: "boolean", default: false, required: false },
           { name: "label", label: "Visning av årstall", widget: "string", required: false, hint: "Overstyrer årstallet, f.eks. «1500-tallet»." },
           title(),
           placeRelation("place", "Sted", false),
-          { name: "link", label: "Lenke på nettstedet", widget: "string", required: false, hint: "F.eks. /historie/samlinger/" },
-          { name: "source", label: "Kilde", widget: "string", hint: "Hvor kommer opplysningen fra? Påkrevd." },
-          ...imageFields(),
+          { name: "link", label: "Lenke på nettstedet", widget: "string", required: false, pattern: ["^/", "Lenken må starte med /, f.eks. /historie/samlinger/"], hint: "F.eks. /historie/samlinger/" },
+          { name: "source", label: "Kilde", widget: "string", minlength: 3, hint: "Hvor kommer opplysningen fra? Påkrevd." },
+          // No image fields: the timeline shows no pictures.
           published,
-          body("Kort tekst"),
+          body("Kort tekst", false, false),
         ],
       }),
       entries({
@@ -275,7 +286,7 @@ export function cmsConfig(siteUrl: string) {
           hiddenSection("historie"),
           title(),
           ingress(),
-          { name: "date", label: "Dato eller år", widget: "string", required: false, hint: "F.eks. 2023 eller 2023-12." },
+          { name: "date", label: "Dato eller år", widget: "string", required: false, pattern: LOOSE_DATE, hint: "F.eks. 2023 eller 2023-12." },
           placeRelation("places", "Steder", true),
           {
             name: "youtube",
@@ -284,7 +295,7 @@ export function cmsConfig(siteUrl: string) {
             required: false,
             collapsed: true,
             fields: [
-              { name: "id", label: "Video-ID", widget: "string", hint: "De 11 tegnene etter v= i lenken." },
+              { name: "id", label: "Video-ID", widget: "string", pattern: ["^[\\w-]{11}$", "Bare de 11 tegnene etter v= i lenken"], hint: "De 11 tegnene etter v= i lenken." },
               { name: "title", label: "Videotittel", widget: "string" },
             ],
           },
@@ -323,7 +334,7 @@ export function cmsConfig(siteUrl: string) {
           },
           date("appointed", "Utnevnt (æresmedlem)", false),
           ingress(),
-          { name: "date", label: "Dato eller år", widget: "string", required: false },
+          { name: "date", label: "Dato eller år", widget: "string", required: false, pattern: LOOSE_DATE },
           ...imageFields(),
           order,
           published,
@@ -342,8 +353,11 @@ export function cmsConfig(siteUrl: string) {
         fields: [
           hiddenSection("landing"),
           { ...title(), hint: "På forsiden kan du utheve ett ord med *stjerner* rundt, f.eks. «Historien er *nøkkelen* …»." },
-          ingress(),
-          ...imageFields(),
+          ingress(
+            false,
+            "Kort innledning (1–2 setninger). For Historie, Bildearkiv, Slekt og Produkter vises første setning også på forsiden."
+          ),
+          ...imageFields({ hint: "Vises foreløpig bare på forsiden, Om oss og Personvern." }),
           wikipedia("Vises foreløpig bare på Historie-siden."),
           body(),
         ],
@@ -357,9 +371,9 @@ export function cmsConfig(siteUrl: string) {
         sortable_fields: ["order", "title"],
         fields: [
           title(),
-          ingress(true),
+          ingress(true, undefined, { minlength: 10 }),
           order,
-          ...imageFields(),
+          ...imageFields({ caption: false }),
           {
             name: "offers",
             label: "Tilbud",
@@ -396,7 +410,7 @@ export function cmsConfig(siteUrl: string) {
           },
           { name: "price", label: "Pris (kr)", widget: "number", value_type: "int", min: 1, required: false, hint: "La stå tom for «Pris på forespørsel»." },
           order,
-          ...imageFields(),
+          ...imageFields({ caption: false }),
           published,
           body("Beskrivelse"),
         ],
@@ -411,10 +425,11 @@ export function cmsConfig(siteUrl: string) {
         sortable_fields: { fields: ["year"], default: { field: "year", direction: "descending" } },
         fields: [
           title(),
-          { name: "year", label: "År", widget: "number", value_type: "int", min: 1924 },
+          { name: "year", label: "År", widget: "number", value_type: "int", min: 1924, max: 2100 },
           date("meetingDate", "Årsmøtedato", false),
           published,
-          body("Årsmelding", true),
+          // No images: reports are flat files without a folder for them.
+          body("Årsmelding", true, false),
         ],
       },
     ],

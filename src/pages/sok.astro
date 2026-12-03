@@ -14,7 +14,8 @@ import { crumbs, routes } from "../lib/routes";
       <button type="submit" class="btn btn-primary"><Icon name="search" size={18} /> Søk</button>
     </form>
     <p id="search-status" class="meta mt-6" aria-live="polite"></p>
-    <div id="search-page-results" class="mt-4 grid gap-6"></div>
+    {/* Room for the results before they arrive, so the footer doesn't jump. */}
+    <div id="search-page-results" class="mt-4 grid min-h-[70svh] content-start gap-6"></div>
     <noscript><p class="mt-6 text-ink-soft">Søket krever JavaScript.</p></noscript>
   </div>
 </Layout>
@@ -58,6 +59,8 @@ import { crumbs, routes } from "../lib/routes";
         );
       }
     } catch (err) {
+      // A slower, older query that fails must not overwrite a newer result.
+      if (run !== latest) return;
       status.textContent = "Søket kunne ikke lastes. Prøv igjen senere.";
       console.warn("Search failed:", err);
     }

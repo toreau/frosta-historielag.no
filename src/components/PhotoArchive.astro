@@ -32,7 +32,7 @@ const sheet = active ? [] : all.filter((p) => p.data.image.width >= p.data.image
       sheet.length > 0 && (
         <div slot="visual" class="grid grid-cols-3 gap-1.5" aria-hidden="true">
           {sheet.map((photo) => (
-            <Image src={photo.data.image} alt="" width={320} class="aspect-[4/3] w-full object-cover" />
+            <Image src={photo.data.image} alt="" width={320} loading="eager" class="aspect-[4/3] w-full object-cover" />
           ))}
         </div>
       )
@@ -48,7 +48,7 @@ const sheet = active ? [] : all.filter((p) => p.data.image.width >= p.data.image
     />
     <p class="meta" aria-live="polite">{photos.length} {photos.length === 1 ? "bilde" : "bilder"}</p>
     <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
-      {photos.map((photo) => <PhotoTile photo={photo} headingLevel="h2" />)}
+      {photos.map((photo, i) => <PhotoTile photo={photo} headingLevel="h2" eager={i < 4} />)}
     </ul>
   </div>
 </Layout>

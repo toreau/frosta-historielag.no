@@ -38,14 +38,23 @@ const {
 
 const siteUrl = Astro.site!;
 const pageTitle = fullTitle ?? `${title} – ${site.name}`;
+// No canonical address for pages kept out of search engines (404, search):
+// the 404 page's own URL would be a page that answers 200.
+const indexable = !robots?.includes("noindex");
 const canonical = new URL(Astro.url.pathname, siteUrl).href;
 
-let shareImage = new URL("/og-default.png", siteUrl).href;
-if (image && typeof image !== "string") {
-  const optimised = await getImage({ src: image, width: 1200, format: "jpg", quality: 80 });
-  shareImage = new URL(optimised.src, siteUrl).href;
+// Share cards are shown large (summary_large_image): small scans fall back
+// to the default card instead of being blown up.
+let share = { url: new URL("/og-default.png", siteUrl).href, width: 1200, height: 630 };
+if (image && typeof image !== "string" && image.width >= 600) {
+  const optimised = await getImage({ src: image, width: Math.min(1200, image.width), format: "jpg", quality: 80 });
+  share = {
+    url: new URL(optimised.src, siteUrl).href,
+    width: Number(optimised.attributes.width),
+    height: Number(optimised.attributes.height),
+  };
 } else if (typeof image === "string") {
-  shareImage = new URL(image, siteUrl).href;
+  share = { url: new URL(image, siteUrl).href, width: 0, height: 0 };
 }
 
 const organisation = {
@@ -75,7 +84,7 @@ const organisation = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {indexable && <link rel="canonical" href={canonical} />}
     {robots && <meta name="robots" content={robots} />}
 
     <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
@@ -94,8 +103,11 @@ const organisation = {
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={shareImage} />
+    {indexable && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={share.url} />
+    {share.width > 0 && <meta property="og:image:width" content={String(share.width)} />}
+    {share.height > 0 && <meta property="og:image:height" content={String(share.height)} />}
+    <meta property="og:image:alt" content={title} />
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <meta name="twitter:card" content="summary_large_image" />
 

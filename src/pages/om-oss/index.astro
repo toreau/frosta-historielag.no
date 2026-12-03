@@ -6,6 +6,7 @@ import ArchivePhoto from "../../components/ArchivePhoto.astro";
 import SectionHead from "../../components/SectionHead.astro";
 import site from "../../data/site.json";
 import { getLanding, getPagesInSection, getPublished } from "../../lib/content";
+import { formatDate } from "../../lib/format";
 import { crumbs, routes } from "../../lib/routes";
 
 const page = await getLanding("om-oss");
@@ -14,6 +15,27 @@ const aboutPages = await getPagesInSection("om-oss");
 const honorary = aboutPages.filter((p) => p.data.kind === "aeresmedlem").sort((a, b) => a.data.title.localeCompare(b.data.title, "nb"));
 const otherPages = aboutPages.filter((p) => p.data.kind !== "aeresmedlem");
 const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.data.year);
+const honourPage = aboutPages.find((p) => p.id === "heder-og-aere");
+
+// One note when every honorary member was appointed on the same day (the
+// jubilee celebration, 16 March 2024); otherwise each card shows its date.
+const JUBILEE_CELEBRATION = "2024-03-16";
+const appointedDates = new Set(honorary.map((m) => m.data.appointed));
+const sharedDate = appointedDates.size === 1 ? [...appointedDates][0] : undefined;
+const appointedNote = sharedDate
+  ? sharedDate === JUBILEE_CELEBRATION
+    ? `Utnevnt i forbindelse med historielagets 100-årsjubileum ${formatDate(sharedDate)}.`
+    : `Utnevnt ${formatDate(sharedDate)}.`
+  : undefined;
+
+// Pages dated in the jubilee year come from the 100th anniversary; others
+// (e.g. new pages editors add) get a section of their own.
+const jubileeYear = String(site.founded + 100);
+const fromJubilee = (p: (typeof otherPages)[number]) => String(p.data.date ?? "").startsWith(jubileeYear);
+const pageGroups = [
+  { id: "fra-jubileet", title: "Fra 100-årsjubileet", pages: otherPages.filter(fromJubilee) },
+  { id: "mer-om-laget", title: "Mer om historielaget", pages: otherPages.filter((p) => !fromJubilee(p)) },
+].filter((group) => group.pages.length > 0);
 ---
 
 <Layout title={page.data.title} description={page.data.ingress} searchType="Side">
@@ -26,6 +48,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
           src={page.data.image}
           alt={page.data.imageAlt ?? ""}
           caption={page.data.imageCaption}
+          credit={page.data.imageCredit}
           sizes="(min-width: 1024px) 420px, 100vw"
           priority
           class="lg:sticky lg:top-8 lg:col-span-5 lg:self-start"
@@ -35,33 +58,42 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
   </div>
 
   <section class="wrap section" aria-labelledby="aeresmedlemmer">
-    <SectionHead id="aeresmedlemmer" title="Æresmedlemmer" href={routes.aboutPage("heder-og-aere")} linkText="Heder og ære" />
+    <SectionHead
+      id="aeresmedlemmer"
+      title="Æresmedlemmer"
+      href={honourPage && routes.aboutPage(honourPage.id)}
+      linkText={honourPage?.data.title}
+    />
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {
         honorary.map((member) => (
           <li class="card rounded-sm bg-paper-sunk p-6">
-            <p class="meta">Æresmedlem</p>
+            <p class="meta">
+              Æresmedlem{!appointedNote && member.data.appointed && ` · utnevnt ${formatDate(member.data.appointed)}`}
+            </p>
             <h3 class="mt-1 text-h3"><a href={routes.aboutPage(member.id)}>{member.data.title}</a></h3>
           </li>
         ))
       }
     </ul>
-    <p class="mt-6 text-small text-ink-soft">Utnevnt i forbindelse med historielagets 100-årsjubileum 16. mars 2024.</p>
+    {appointedNote && <p class="mt-6 text-small text-ink-soft">{appointedNote}</p>}
   </section>
 
-  <section class="wrap section pt-0" aria-labelledby="fra-jubileet">
-    <SectionHead id="fra-jubileet" title="Fra 100-årsjubileet" />
-    <ul class="grid gap-6 sm:grid-cols-2">
-      {
-        otherPages.map((p) => (
-          <li class="card rounded-sm bg-paper-sunk p-6">
-            <h3 class="text-h3"><a href={routes.aboutPage(p.id)}>{p.data.title}</a></h3>
-            {p.data.ingress && <p class="mt-1 text-small text-ink-soft">{p.data.ingress}</p>}
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+  {
+    pageGroups.map((group) => (
+      <section class="wrap section pt-0" aria-labelledby={group.id}>
+        <SectionHead id={group.id} title={group.title} />
+        <ul class="grid gap-6 sm:grid-cols-2">
+          {group.pages.map((p) => (
+            <li class="card rounded-sm bg-paper-sunk p-6">
+              <h3 class="text-h3"><a href={routes.aboutPage(p.id)}>{p.data.title}</a></h3>
+              {p.data.ingress && <p class="mt-1 text-small text-ink-soft">{p.data.ingress}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
 
   <section class="bg-paper-sunk" aria-labelledby="styret">
     <div class="wrap section grid gap-12 lg:grid-cols-2">
@@ -76,7 +108,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
                 <tr class="border-t border-rule">
                   <td class="py-2 pr-4 text-ink-soft">{m.role}</td>
                   <th scope="row" class="py-2 pr-4 font-medium">{m.name}</th>
-                  <td class="py-2 text-right tabular-nums"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
+                  <td class="py-2 text-right tabular-nums min-[24rem]:whitespace-nowrap"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
                 </tr>
               ))
             }
@@ -85,7 +117,7 @@ const reports = (await getPublished("reports")).sort((a, b) => b.data.year - a.d
                 <tr class="border-t border-rule">
                   <td class="py-2 pr-4 text-ink-soft">Varamedlem</td>
                   <th scope="row" class="py-2 pr-4 font-medium">{m.name}</th>
-                  <td class="py-2 text-right tabular-nums"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
+                  <td class="py-2 text-right tabular-nums min-[24rem]:whitespace-nowrap"><a class="link" href={`tel:${m.phone.replace(/\s/g, "")}`}>{m.phone}</a></td>
                 </tr>
               ))
             }

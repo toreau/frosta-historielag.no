@@ -7,7 +7,7 @@ import DateLeaf from "../../components/DateLeaf.astro";
 import Icon from "../../components/ui/Icon.astro";
 import site from "../../data/site.json";
 import { getEvents, getPlaces } from "../../lib/content";
-import { formatDate, formatWeekday } from "../../lib/format";
+import { formatDate, formatWeekday, osloToday } from "../../lib/format";
 import { jsonLd } from "../../lib/jsonld";
 import { osloToUtc } from "../../lib/feeds";
 import { crumbs, routes } from "../../lib/routes";
@@ -17,10 +17,12 @@ export async function getStaticPaths() {
 }
 const { event } = Astro.props;
 const { Content } = await render(event);
-const { title, date, endDate, startTime, endTime, location, place, ingress, image, imageAlt, imageCaption } = event.data;
+const { title, date, endDate, startTime, endTime, location, place, ingress, image, imageAlt, imageCaption, imageCredit } = event.data;
 const placeName = place ? (await getPlaces()).find((p) => p.id === place)?.data.name : undefined;
 const when = `${formatWeekday(date)} ${formatDate(date)}${endDate ? ` – ${formatDate(endDate)}` : ""}`;
 const time = startTime ? `kl. ${startTime}${endTime ? `–${endTime}` : ""}` : undefined;
+// A past event no longer offers «Legg til i kalender» (the .ics file stays).
+const isPast = (endDate ?? date) < osloToday();
 ---
 
 <Layout title={title} description={ingress ?? `${title}, ${when}.`} image={image} searchType="Arrangement">
@@ -35,16 +37,20 @@ const time = startTime ? `kl. ${startTime}${endTime ? `–${endTime}` : ""}` : u
     <div class="flex flex-wrap items-start gap-6 bg-paper-sunk p-5" data-event-end={endDate ?? date}>
       <DateLeaf date={date} />
       <dl class="grid flex-1 grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
-        <dt class="meta">Når</dt>
-        <dd>{when}{time && `, ${time}`}</dd>
-        {location && (<><dt class="meta">Hvor</dt><dd>{location}</dd></>)}
-        {placeName && (<><dt class="meta">Sted</dt><dd><a class="link" href={routes.place(place!)}>{placeName}</a></dd></>)}
+        <dt class="meta">Når</dt>{" "}
+        <dd>{when}{time && `, ${time}`}</dd>{" "}
+        {location && (<><dt class="meta">Hvor</dt>{" "}<dd>{location}</dd>{" "}</>)}
+        {placeName && (<><dt class="meta">Sted</dt>{" "}<dd><a class="link" href={routes.place(place!)}>{placeName}</a></dd>{" "}</>)}
       </dl>
-      <a class="btn btn-ghost" href={routes.eventCalendar(event.id)} download>
-        <Icon name="calendar" size={18} /> Legg til i kalender
-      </a>
+      {
+        !isPast && (
+          <a class="btn btn-ghost" href={routes.eventCalendar(event.id)} download>
+            <Icon name="calendar" size={18} /> Legg til i kalender
+          </a>
+        )
+      }
     </div>
-    {image && <ArchivePhoto src={image} alt={imageAlt ?? ""} caption={imageCaption} priority />}
+    {image && <ArchivePhoto src={image} alt={imageAlt ?? ""} caption={imageCaption} credit={imageCredit} priority />}
     <div class="prose"><Content /></div>
   </article>
   <script

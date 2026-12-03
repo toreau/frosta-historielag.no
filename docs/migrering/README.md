@@ -10,6 +10,10 @@ gamle adressene videresendes (301) så lenker og søkemotorer ikke brytes.
 3. Legg inn tabellen under i `public/_redirects`, og videresend `pages.dev` til det nye domenet.
 4. Legg til domenet i Cloudflare Pages (Custom domains) og flytt DNS.
 
+Godt å vite: `public/_headers` sender allerede HSTS (`Strict-Transport-Security`), så det nye domenet får det med en
+gang. RSS-elementenes `guid` og kalenderfilenes `UID` inneholder domenet og endres ved flyttingen; abonnenter kan da
+se nyhetene og arrangementene én gang til. Byggtestene leser adressen fra `site`, så de følger med.
+
 ## Gamle WordPress-adresser
 
 Hentet fra `wp-sitemap.xml` i desember 2026.

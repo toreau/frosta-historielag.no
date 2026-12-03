@@ -6,8 +6,10 @@ import { formatPrice } from "../lib/format";
 
 interface Props {
   product: CollectionEntry<"products">;
+  /** Load the picture at once (cards in the first screenful). */
+  eager?: boolean;
 }
-const { product } = Astro.props;
+const { product, eager = false } = Astro.props;
 const { name, price, image, imageAlt } = product.data;
 const subject = encodeURIComponent(`Bestilling: ${name}`);
 const hasBody = Boolean(product.body?.trim());
@@ -17,7 +19,7 @@ const { Content } = await render(product);
 <li id={`produkt-${product.id}`} class="flex scroll-mt-24 flex-col">
   {/* Same-size panel for every product: the row lines up, and the space is
       reserved before the (lazy) image loads, so #produkt- links land right. */}
-  <CategoryCover title={name} image={image} alt={imageAlt} width={320} class="mb-4" />
+  <CategoryCover title={name} image={image} alt={imageAlt} width={320} eager={eager} class="mb-4" />
   <h3 class="text-h3">{name}</h3>
   {
     hasBody && (

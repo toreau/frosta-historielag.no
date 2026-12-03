@@ -40,15 +40,18 @@ test.describe("hva skjer", () => {
     }
   });
 
-  test("an event page offers a calendar file", async ({ page, request }) => {
+  test("an event page offers a calendar file until the event is over", async ({ page, request }) => {
     const event = events[0];
     await page.goto(`/hva-skjer/${event.id}/`);
     await expect(page.getByRole("heading", { level: 1, name: event.data.title })).toBeVisible();
     const link = page.getByRole("link", { name: "Legg til i kalender" });
-    await expect(link).toHaveAttribute("href", `/hva-skjer/${event.id}.ics`);
+    if (lastDay(event) >= today) await expect(link).toHaveAttribute("href", `/hva-skjer/${event.id}.ics`);
+    else await expect(link).toHaveCount(0);
 
     const ics = await request.get(`/hva-skjer/${event.id}.ics`);
     expect(ics.status()).toBe(200);
-    expect(await ics.text()).toContain(`SUMMARY:${event.data.title.replace(/([,;])/g, "\\$1")}`);
+    // Unfold long lines (RFC 5545 §3.1) before looking for the title.
+    const text = (await ics.text()).replace(/\r\n[ \t]/g, "");
+    expect(text).toContain(`SUMMARY:${event.data.title.replace(/([\\,;])/g, "\\$1")}`);
   });
 });

@@ -11,16 +11,18 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --color-paper: light-dark(#f4efe6, #16140f);
-  --color-paper-raised: light-dark(#fbf8f2, #201d18);
-  --color-paper-sunk: light-dark(#ebe3d4, #1e1b16);
-  --color-ink: light-dark(#1e1b17, #ede6d8);
-  --color-ink-soft: light-dark(#4a443d, #b9b0a1);
-  --color-rule: light-dark(#d6ccbb, #3a342b);
-  --color-forest: light-dark(#2f402a, #9db592);
-  --color-forest-ink: light-dark(#fbf8f2, #16140f);
-  --color-rust: light-dark(#9a3b26, #e08a6e);
-  --color-sea: light-dark(#dfe5e1, #19211f);
+  /* light-dark() pairs of the raw palette in :root (@layer base), which also
+     feeds the fallback for browsers without light-dark(). */
+  --color-paper: light-dark(var(--light-paper), var(--dark-paper));
+  --color-paper-raised: light-dark(var(--light-paper-raised), var(--dark-paper-raised));
+  --color-paper-sunk: light-dark(var(--light-paper-sunk), var(--dark-paper-sunk));
+  --color-ink: light-dark(var(--light-ink), var(--dark-ink));
+  --color-ink-soft: light-dark(var(--light-ink-soft), var(--dark-ink-soft));
+  --color-rule: light-dark(var(--light-rule), var(--dark-rule));
+  --color-forest: light-dark(var(--light-forest), var(--dark-forest));
+  --color-forest-ink: light-dark(var(--light-forest-ink), var(--dark-forest-ink));
+  --color-rust: light-dark(var(--light-rust), var(--dark-rust));
+  --color-sea: light-dark(var(--light-sea), var(--dark-sea));
 
   /* Section bands, after the old farm paints of the bygd: spruce-forest green,
      darkroom black, barn red, fjord blue and yellow ochre. They keep their
@@ -31,7 +33,7 @@
   --color-fjord: #1f3a45;
   --color-ochre: #d8a33f;
   --color-ember: #e8a07f;
-  --color-shelf: light-dark(#6b4a32, #4d3a2b);
+  --color-shelf: light-dark(var(--light-shelf), var(--dark-shelf));
 
   --font-serif: var(--font-newsreader), "Newsreader", Georgia, Cambria, "Times New Roman", serif;
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -70,6 +72,84 @@
     --gutter: clamp(1.25rem, 4vw, 3rem);
     --wrap: 78rem;
     accent-color: var(--color-forest);
+
+    /* Raw palette behind the light-dark() theme colours. */
+    --light-paper: #f4efe6;
+    --dark-paper: #16140f;
+    --light-paper-raised: #fbf8f2;
+    --dark-paper-raised: #201d18;
+    --light-paper-sunk: #ebe3d4;
+    --dark-paper-sunk: #1e1b16;
+    --light-ink: #1e1b17;
+    --dark-ink: #ede6d8;
+    --light-ink-soft: #4a443d;
+    --dark-ink-soft: #b9b0a1;
+    --light-rule: #d6ccbb;
+    --dark-rule: #3a342b;
+    --light-forest: #2f402a;
+    --dark-forest: #9db592;
+    --light-forest-ink: #fbf8f2;
+    --dark-forest-ink: #16140f;
+    --light-rust: #9a3b26;
+    --dark-rust: #e08a6e;
+    --light-sea: #dfe5e1;
+    --dark-sea: #19211f;
+    --light-shelf: #6b4a32;
+    --dark-shelf: #4d3a2b;
+  }
+
+  /* Browsers without light-dark() (Safari < 17.5, Chrome < 123, Firefox
+     < 120) would lose every colour. Give them the same palette: light values,
+     dark ones under prefers-color-scheme: dark and in the dark bands. The
+     bands' own overrides (@layer components) still win over these. */
+  @supports not (color: light-dark(#000, #fff)) {
+    :root,
+    .band-ochre {
+      --color-paper: var(--light-paper);
+      --color-paper-raised: var(--light-paper-raised);
+      --color-paper-sunk: var(--light-paper-sunk);
+      --color-ink: var(--light-ink);
+      --color-ink-soft: var(--light-ink-soft);
+      --color-rule: var(--light-rule);
+      --color-forest: var(--light-forest);
+      --color-forest-ink: var(--light-forest-ink);
+      --color-rust: var(--light-rust);
+      --color-sea: var(--light-sea);
+      --color-shelf: var(--light-shelf);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-paper: var(--dark-paper);
+        --color-paper-raised: var(--dark-paper-raised);
+        --color-paper-sunk: var(--dark-paper-sunk);
+        --color-ink: var(--dark-ink);
+        --color-ink-soft: var(--dark-ink-soft);
+        --color-rule: var(--dark-rule);
+        --color-forest: var(--dark-forest);
+        --color-forest-ink: var(--dark-forest-ink);
+        --color-rust: var(--dark-rust);
+        --color-sea: var(--dark-sea);
+        --color-shelf: var(--dark-shelf);
+      }
+    }
+
+    .band-night,
+    .band-soot,
+    .band-brick,
+    .band-fjord {
+      --color-paper: var(--dark-paper);
+      --color-paper-raised: var(--dark-paper-raised);
+      --color-paper-sunk: var(--dark-paper-sunk);
+      --color-ink: var(--dark-ink);
+      --color-ink-soft: var(--dark-ink-soft);
+      --color-rule: var(--dark-rule);
+      --color-forest: var(--dark-forest);
+      --color-forest-ink: var(--dark-forest-ink);
+      --color-rust: var(--dark-rust);
+      --color-sea: var(--dark-sea);
+      --color-shelf: var(--dark-shelf);
+    }
   }
 
   /* Band colours are resolved inside color-scheme: dark islands, where
@@ -99,6 +179,8 @@
     line-height: 1.6;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    /* Long words, addresses and URLs break instead of widening the page. */
+    overflow-wrap: break-word;
   }
 
   h1,
@@ -110,6 +192,15 @@
     font-optical-sizing: auto;
     letter-spacing: -0.012em;
     text-wrap: balance;
+    /* Norwegian compounds («Jubileumsmarkeringen») are wider than a phone at
+       title sizes; `anywhere` also lets grid and flex items shrink. */
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 40rem) {
+    h1 {
+      hyphens: auto;
+    }
   }
 
   h1 {
@@ -649,13 +740,16 @@
     }
   }
 
-  /* Caption over the lower edge of a photo. */
+  /* Caption over the lower edge of a photo. The gradient reaches full
+     strength well above the text and a soft shadow backs each letter, so the
+     caption stays readable over snow and bright skies (≥ 4.5:1). */
   .overlay-caption {
     position: absolute;
     inset: auto 0 0;
     padding: 2.5rem 0.9rem 0.75rem;
-    background: linear-gradient(transparent, rgb(12 11 9 / 0.78));
+    background: linear-gradient(transparent, rgb(12 11 9 / 0.72) 55%, rgb(12 11 9 / 0.85));
     color: #f4efe6;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
     font-family: var(--font-serif);
     font-size: 0.95rem;
     font-style: italic;

@@ -1,7 +1,10 @@
 ---
 /**
- * Site header. No JavaScript: the mobile menu is a native popover
- * (light-dismiss, Esc to close, focus handling by the browser).
+ * Site header. The mobile menu is a native popover (light-dismiss, Esc to
+ * close); opening it focuses the close button (autofocus), and a few lines of
+ * script close it when keyboard focus leaves it, so focus never lands on links
+ * hidden behind the drawer. Browsers without the Popover API get a link to
+ * the footer menu instead.
  */
 import Icon from "./ui/Icon.astro";
 import { NAV, isActive, routes } from "../lib/routes";
@@ -46,9 +49,12 @@ const pathname = Astro.url.pathname;
         <Icon name="search" />
       </a>
       <a href={routes.membership()} class="btn btn-primary hidden sm:inline-flex">Bli medlem</a>
-      <button type="button" class="icon-btn lg:hidden" popovertarget="mobilmeny" aria-label="Meny">
+      <button type="button" class="menu-toggle icon-btn lg:hidden" popovertarget="mobilmeny" aria-label="Meny">
         <Icon name="menu" size={24} />
       </button>
+      <a href="#bunnmeny" class="menu-fallback icon-btn" aria-label="Meny">
+        <Icon name="menu" size={24} />
+      </a>
     </div>
   </div>
 
@@ -61,6 +67,7 @@ const pathname = Astro.url.pathname;
         popovertarget="mobilmeny"
         popovertargetaction="hide"
         aria-label="Lukk menyen"
+        autofocus
       >
         <Icon name="close" size={24} />
       </button>
@@ -72,7 +79,7 @@ const pathname = Astro.url.pathname;
             <li>
               <a
                 href={item.href}
-                aria-current={isActive(item.href, pathname) ? "true" : undefined}
+                aria-current={isActive(item.href, pathname) ? (pathname === item.href ? "page" : "true") : undefined}
                 class="block py-3 font-serif text-2xl no-underline aria-[current]:text-rust"
               >
                 {item.label}
@@ -130,4 +137,36 @@ const pathname = Astro.url.pathname;
       transition: none;
     }
   }
+
+  .menu-fallback {
+    display: none;
+  }
+
+  /* Without the Popover API (Safari < 17, Chrome < 114, Firefox < 125) the
+     menu would sit in the page flow as a screen-tall gap and the button would
+     do nothing: hide both and link to the footer menu instead. */
+  @supports not selector(:popover-open) {
+    .mobile-menu,
+    .menu-toggle {
+      display: none;
+    }
+
+    @media (width < 64rem) {
+      .menu-fallback {
+        display: inline-flex;
+      }
+    }
+  }
 </style>
+
+<script>
+  // Close the mobile menu as soon as keyboard focus moves outside it.
+  const menu = document.getElementById("mobilmeny");
+  if (menu && "showPopover" in menu) {
+    document.addEventListener("focusin", (event) => {
+      if (menu.matches(":popover-open") && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.hidePopover();
+      }
+    });
+  }
+</script>

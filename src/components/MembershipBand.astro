@@ -17,12 +17,12 @@ import { routes } from "../lib/routes";
     <div>
       <dl class="flex flex-wrap gap-x-10 gap-y-6">
         <div class="flex flex-col-reverse">
-          <dt class="meta mt-2">Enkeltmedlem / år</dt>
-          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.single)}</dd>
+          <dt class="meta mt-2">Enkeltmedlem / år</dt>{" "}
+          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.single)}</dd>{" "}
         </div>
         <div class="flex flex-col-reverse">
-          <dt class="meta mt-2">Familie / år</dt>
-          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.family)}</dd>
+          <dt class="meta mt-2">Familie / år</dt>{" "}
+          <dd class="font-serif text-5xl font-medium tabular-nums sm:text-6xl">{formatPrice(site.membership.family)}</dd>{" "}
         </div>
       </dl>
       <a href={routes.membership()} class="btn btn-primary mt-8">Meld deg inn</a>

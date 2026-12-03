@@ -36,7 +36,8 @@ Velg **Steder** og **Tema** – det er dette som gjør filtrene i bildearkivet n
 
 Noen bilder brukes også andre steder: stående bilder med temaet **Portretter** vises som et slektsalbum øverst på
 Slekt-siden og på Slekt-flisen på forsiden, og de første liggende bildene i arkivet vises i mosaikkene på forsiden og
-øverst i bildearkivet.
+øverst i bildearkivet. **Månedens bilde** på forsiden byttes hver måned og velges blant bildene som er huket av for
+**Fremhevet** (eller blant alle, hvis ingen er fremhevet).
 
 ## Steder og kartet
 
@@ -63,7 +64,9 @@ publiseres. Da kan ikke hærverk eller feil på Wikipedia havne rett på nettsid
 
 - **Sidetekster:** de faste tekstene på forsiden og seksjonssidene (Historie, Slekt, Bli medlem, Personvern …).
   I tittelen på forsiden kan du utheve ett ord med stjerner rundt: «Historien er \*nøkkelen\* til å forstå framtiden».
-  Første setning i ingressen til Historie, Bildearkiv, Slekt og Produkter vises på inngangsflisene på forsiden.
+  Første setning i ingressen til Historie, Bildearkiv, Slekt og Produkter vises på inngangsflisene på forsiden
+  (datoer og forkortelser som «17. mai» og «ca.» avslutter ikke setningen).
+- **Årsmeldinger:** fyll ut **Årsmøtedato**, så står det «Lagt fram på årsmøtet …» på meldingen etter møtet.
 - **Produkter / Produktkategorier:** pris i hele kroner; la prisen stå tom for «Pris på forespørsel».
   Tilbud (f.eks. «Full serie») legges på kategorien. Slektssiden henter Frostabasen, alle bindene av Frostaboka
   (omslag og pris) og tilbudene rett fra produktene, så en prisendring vises der automatisk.

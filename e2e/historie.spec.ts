@@ -33,7 +33,7 @@ test.describe("historie", () => {
     await page.goto(`/historie/steder/${place.id}/`);
     await expect(page.getByRole("heading", { level: 1, name: place.data.name })).toBeVisible();
     await expect(page.getByRole("heading", { name: "På tidslinjen" })).toBeVisible();
-    await page.getByRole("link", { name: /Åpne i Norgeskart/ }).isVisible();
+    await expect(page.getByRole("link", { name: /Åpne i Norgeskart/ })).toBeVisible();
   });
 
   test("articles show key figures and privacy-friendly video", async ({ page }) => {

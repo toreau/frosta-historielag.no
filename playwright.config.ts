@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // CI builds once and sets PW_SKIP_BUILD=1 so the suite reuses dist/.
 const build = process.env.PW_SKIP_BUILD ? "" : "npm run build && ";
+// Not 4321: a running `astro dev` would be reused and tested instead of dist/.
+const PORT = 4329;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -11,7 +13,7 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
-    baseURL: "http://localhost:4321",
+    baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     locale: "nb-NO",
@@ -37,8 +39,8 @@ export default defineConfig({
   webServer: {
     // serve-dist.mjs applies _headers/_redirects like Cloudflare Pages —
     // astro preview omits them and wrangler/workerd crashes under CI load.
-    command: `${build}node scripts/serve-dist.mjs --port 4321`,
-    url: "http://localhost:4321",
+    command: `${build}node scripts/serve-dist.mjs --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
   },

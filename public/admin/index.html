@@ -9,10 +9,13 @@
     policy from Astro). Built from Sveltia's CSP builder for the GitHub
     backend: language files and optional extras come from unpkg, CMS fonts
     from jsDelivr, the place picker uses OpenStreetMap tiles + Nominatim.
+    'wasm-unsafe-eval' lets the HEIC decoder and the WebP encoder (both
+    WebAssembly) run; Leaflet loads tiles from {a,b,c}.tile.openstreetmap.org
+    and its marker icon from unpkg.
   -->
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com https://tile.openstreetmap.org; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://www.githubstatus.com https://nominatim.openstreetmap.org; media-src blob:; frame-src blob: https://www.youtube-nocookie.com; worker-src blob:; manifest-src blob:; base-uri 'self'; object-src 'none'"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://www.githubstatus.com https://nominatim.openstreetmap.org; media-src blob:; frame-src blob: https://www.youtube-nocookie.com; worker-src blob:; manifest-src blob:; base-uri 'self'; object-src 'none'"
   />
   <title>Innhold – Frosta Historielag</title>
   <!-- Generated from src/cms/config.ts by src/pages/admin/config.json.ts -->

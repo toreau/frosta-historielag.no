@@ -11,6 +11,8 @@ import { lookupArticle, type WikipediaCache } from "../../src/lib/wikipedia";
 import { DIST, ROOT, readPublished, readSite } from "../helpers/content";
 
 const site = readSite();
+// The site URL is defined once, in astro.config.mjs (`site`).
+const SITE = readFileSync(path.join(ROOT, "astro.config.mjs"), "utf8").match(/\bsite:\s*"([^"]+)"/)![1];
 
 function htmlFiles(dir = DIST): string[] {
   if (!existsSync(dir)) return [];
@@ -188,7 +190,7 @@ describe("feeds and files", () => {
   });
 
   it("generates robots.txt and a sitemap without the search page", () => {
-    expect(read(path.join(DIST, "robots.txt"))).toContain("Sitemap: https://frosta-historielag.pages.dev/sitemap-index.xml");
+    expect(read(path.join(DIST, "robots.txt"))).toContain(`Sitemap: ${new URL("/sitemap-index.xml", SITE).href}`);
     const sitemap = read(path.join(DIST, "sitemap-0.xml"));
     expect(sitemap).not.toContain("/sok/");
     expect(sitemap).not.toContain("/admin/");
@@ -207,7 +209,11 @@ describe("feeds and files", () => {
     expect(existsSync(path.join(DIST, "admin/chunks/git.js"))).toBe(true);
     const csp = admin.match(/content="([^"]*connect-src[^"]*)"/)?.[1] ?? "";
     expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.github\.com/);
-    expect(csp).toMatch(/script-src (?![^;]*unsafe-)[^;]*;/);
+    const scriptSrc = csp.split(";").map((d) => d.trim().split(/\s+/)).find(([name]) => name === "script-src") ?? [];
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'");
+    // Token by token: 'unsafe-eval' is a substring of 'wasm-unsafe-eval'.
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
     const config = JSON.parse(read(path.join(DIST, "admin/config.json")));
     expect(config.backend.repo).toBe("toreau/frosta-historielag.no");
   });
@@ -215,6 +221,48 @@ describe("feeds and files", () => {
   it("posts the membership form to FormSubmit and returns to the site", () => {
     const html = read(page(routes.membership()));
     expect(html).toContain(`action="https://formsubmit.co/${site.email}"`);
-    expect(html).toContain('value="https://frosta-historielag.pages.dev/bli-medlem/?takk=1"');
+    expect(html).toContain(`value="${new URL(`${routes.membership()}?takk=1`, SITE).href}"`);
+  });
+});
+
+describe("internal links", () => {
+  const ids = new Map<string, Set<string>>();
+  const idsOf = (file: string) => {
+    if (!ids.has(file)) ids.set(file, new Set([...read(file).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
+    return ids.get(file)!;
+  };
+  /** The built file a path is served from (directories serve their index.html). */
+  const served = (pathname: string) =>
+    [path.join(DIST, pathname), path.join(DIST, pathname, "index.html")].find((f) => existsSync(f) && statSync(f).isFile());
+
+  it("every internal link and #fragment on every page resolves", () => {
+    const broken: string[] = [];
+    for (const file of htmlFiles()) {
+      for (const [, raw] of read(file).matchAll(/\shref="([^"]+)"/g)) {
+        const href = raw.replace(/&amp;/g, "&");
+        if (href.startsWith("#")) {
+          if (href.length > 1 && !idsOf(file).has(decodeURIComponent(href.slice(1)))) broken.push(`${rel(file)} → ${href}`);
+          continue;
+        }
+        if (!href.startsWith("/") || href.startsWith("//")) continue;
+        const url = new URL(href, SITE);
+        const target = served(decodeURIComponent(url.pathname));
+        if (!target) broken.push(`${rel(file)} → ${href}`);
+        else if (url.hash && target.endsWith(".html") && !idsOf(target).has(decodeURIComponent(url.hash.slice(1)))) {
+          broken.push(`${rel(file)} → ${href} (anker mangler)`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
+describe("text for the search index", () => {
+  // Pagefind glues adjacent elements together («TemaSjø og kai»), so a label
+  // and its value need a space between them in the HTML.
+  it.each(htmlFiles().map((f) => [rel(f), f]))("%s keeps dt and dd apart", (_name, file) => {
+    const html = read(file);
+    expect(html).not.toMatch(/<\/dt><dd/);
+    expect(html).not.toMatch(/<\/dd><dt/);
   });
 });
