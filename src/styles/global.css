@@ -13,7 +13,7 @@
 
   --color-paper: light-dark(#f4efe6, #16140f);
   --color-paper-raised: light-dark(#fbf8f2, #201d18);
-  --color-paper-sunk: light-dark(#ebe3d4, #100e0b);
+  --color-paper-sunk: light-dark(#ebe3d4, #1e1b16);
   --color-ink: light-dark(#1e1b17, #ede6d8);
   --color-ink-soft: light-dark(#4a443d, #b9b0a1);
   --color-rule: light-dark(#d6ccbb, #3a342b);
@@ -22,11 +22,14 @@
   --color-rust: light-dark(#9a3b26, #e08a6e);
   --color-sea: light-dark(#dfe5e1, #19211f);
 
-  /* Bands that stay dark in both modes (see .band-*): deep forest, darkroom
-     black and brick, plus a warm accent that reads on all three. */
+  /* Section bands, after the old farm paints of the bygd: spruce-forest green,
+     darkroom black, barn red, fjord blue and yellow ochre. They keep their
+     colour in both modes (see .band-*); ember is the accent on the dark ones. */
   --color-night: #22301f;
   --color-soot: #1d1a16; /* lifted in dark mode below, so tiles still separate from the page */
   --color-brick: #8c3521;
+  --color-fjord: #1f3a45;
+  --color-ochre: #d8a33f;
   --color-ember: #e8a07f;
   --color-shelf: light-dark(#6b4a32, #4d3a2b);
 
@@ -48,7 +51,7 @@
   --text-h2--line-height: 1.08;
   --text-h1: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
   --text-h1--line-height: 1.02;
-  --text-stat: clamp(2.6rem, 1.9rem + 2.6vw, 4.25rem);
+  --text-stat: clamp(2.6rem, 1.9rem + 2.6vw, 3.75rem);
   --text-stat--line-height: 1;
   --text-display: clamp(3rem, 1.25rem + 5.8vw, 6.75rem);
   --text-display--line-height: 0.96;
@@ -65,6 +68,7 @@
   :root {
     color-scheme: light dark;
     --gutter: clamp(1.25rem, 4vw, 3rem);
+    --wrap: 78rem;
     accent-color: var(--color-forest);
   }
 
@@ -161,13 +165,43 @@
 
 @layer components {
   .wrap {
-    width: min(100% - 2 * var(--gutter), 74rem);
+    width: min(100% - 2 * var(--gutter), var(--wrap));
     margin-inline: auto;
   }
 
   .wrap-narrow {
     width: min(100% - 2 * var(--gutter), 44rem);
     margin-inline: auto;
+  }
+
+  /* Text in the left half of the page, a picture running from the middle
+     to the right edge of the window (on small screens: full width below). */
+  .bleed {
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [content-start] minmax(0, calc(var(--wrap) / 2))
+      [half] minmax(0, calc(var(--wrap) / 2))
+      [content-end] minmax(var(--gutter), 1fr)
+      [full-end];
+  }
+
+  .bleed > * {
+    grid-column: content;
+  }
+
+  .bleed > .bleed-media {
+    grid-column: full;
+  }
+
+  @media (width >= 64rem) {
+    .bleed > .bleed-text {
+      grid-column: content-start / half;
+    }
+
+    .bleed > .bleed-media {
+      grid-column: half / full-end;
+    }
   }
 
   .section {
@@ -196,7 +230,8 @@
      text pairs ≥ 4.5:1), and photos keep a light paper mat. */
   .band-night,
   .band-soot,
-  .band-brick {
+  .band-brick,
+  .band-fjord {
     color-scheme: dark;
     --color-paper-raised: #f7f2e9;
     background-color: var(--band-bg);
@@ -215,6 +250,29 @@
     --color-rust: var(--color-ember);
     --color-forest: var(--color-ember);
     --color-forest-ink: #1e1b17;
+  }
+
+  .band-fjord {
+    --band-bg: var(--color-fjord);
+    --color-rust: var(--color-ember);
+    --color-forest: var(--color-ember);
+    --color-forest-ink: #1e1b17;
+  }
+
+  /* The light band: a light-mode island in both schemes, with a darker
+     accent and black buttons for contrast on ochre. */
+  .band-ochre {
+    color-scheme: light;
+    --band-bg: var(--color-ochre);
+    --color-ink-soft: #3b2f1c;
+    --color-rust: #6b2412;
+    --color-rule: rgb(30 27 23 / 0.25);
+    --color-forest: #1e1b17;
+    --color-forest-ink: #f6e9c8;
+    --color-paper-raised: #fbf6ea;
+    --color-paper-sunk: #c99532;
+    background-color: var(--band-bg);
+    color: var(--color-ink);
   }
 
   .band-brick {
@@ -328,17 +386,74 @@
   .tile {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    gap: 0.6rem;
-    min-height: 12rem;
-    padding: clamp(1.1rem, 2.4vw, 1.75rem);
     border-radius: var(--radius-sm);
     overflow: hidden;
     transition: transform 0.25s var(--ease-soft);
   }
 
+  /* The picture on top: a photo, a mosaic, portraits or covers. */
+  .tile-media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+
+  @media (width >= 40rem) {
+    .tile-media {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  /* Three covers fanned out, the middle one on top. */
+  .fan {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: 8%;
+  }
+
+  .fan > img {
+    position: relative;
+    height: 80%;
+    width: auto;
+    box-shadow: var(--shadow-print);
+  }
+
+  .fan > img + img {
+    margin-left: -18%;
+  }
+
+  .fan > img:nth-child(1) {
+    rotate: -6deg;
+  }
+
+  .fan > img:nth-child(2) {
+    z-index: 1;
+  }
+
+  .fan > img:nth-child(3) {
+    rotate: 6deg;
+  }
+
+  .tile-media img {
+    transition: transform 0.6s var(--ease-soft);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tile:hover .tile-media img {
+      transform: scale(1.04);
+    }
+  }
+
+  .tile-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: clamp(1.1rem, 2.2vw, 1.6rem);
+  }
+
   .tile h3 {
-    font-size: var(--text-h2);
+    font-size: clamp(1.75rem, 1rem + 1.5vw, 2.4rem);
     line-height: 1;
     white-space: nowrap; /* one-word titles: keep the arrow on the same line */
   }
@@ -389,7 +504,7 @@
 
   .shelf {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
     row-gap: 2rem;
   }
 
@@ -448,6 +563,134 @@
 
   .offer-cta::after {
     content: " →" / "";
+  }
+
+  /* ---------- Cover panel: covers and product photos in same-size frames ----------
+     The picture is centred on a tinted panel of fixed proportions, so a row
+     of cards lines up whatever its size. Upright covers fill the panel's
+     height (book covers are ~130–400 px wide, so they all show at about the
+     same size); other pictures keep their own size, up to the panel's. */
+  .cover-panel {
+    --pad: clamp(1rem, 2.5vw, 1.75rem);
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-sm);
+    background: var(--color-paper-sunk);
+  }
+
+  .cover-panel > :is(img, .cover-fallback) {
+    position: absolute;
+    inset: var(--pad);
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 2 * var(--pad));
+    max-height: calc(100% - 2 * var(--pad));
+    box-shadow: var(--shadow-print);
+    transition: transform 0.3s var(--ease-soft);
+  }
+
+  .cover-panel > :is(.cover-upright, .cover-fallback) {
+    height: calc(100% - 2 * var(--pad));
+  }
+
+  .cover-panel > .cover-fallback {
+    aspect-ratio: 3 / 4;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card:hover .cover-panel > *,
+    .cover-panel:hover > * {
+      transform: translateY(-0.3rem) rotate(-1deg);
+    }
+  }
+
+  /* ---------- Mosaic: a contact sheet of archive photos ---------- */
+
+  .mosaic {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .mosaic > li {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--color-paper-sunk);
+  }
+
+  .mosaic > .mosaic-feature {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+
+  @media (width >= 64rem) {
+    .mosaic {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .mosaic > .mosaic-feature {
+      grid-row: span 2;
+      aspect-ratio: auto;
+    }
+  }
+
+  .mosaic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s var(--ease-soft);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mosaic > li:hover img {
+      transform: scale(1.04);
+    }
+  }
+
+  /* Caption over the lower edge of a photo. */
+  .overlay-caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 2.5rem 0.9rem 0.75rem;
+    background: linear-gradient(transparent, rgb(12 11 9 / 0.78));
+    color: #f4efe6;
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    font-style: italic;
+    line-height: 1.3;
+  }
+
+  .overlay-caption .meta {
+    display: block;
+    margin-top: 0.2rem;
+    font-style: normal;
+    color: rgb(244 239 230 / 0.82);
+  }
+
+  /* ---------- Big picture at the edge of a band (hero, hub headers) ---------- */
+
+  .edge-photo {
+    position: relative;
+    min-height: 100%;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: var(--color-soot);
+  }
+
+  @media (width >= 64rem) {
+    .edge-photo {
+      aspect-ratio: auto;
+    }
+  }
+
+  .edge-photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   /* ---------- Buttons ---------- */

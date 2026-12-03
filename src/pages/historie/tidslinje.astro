@@ -18,11 +18,10 @@ const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
     title="Tidslinje"
     lead="Frostas historie fra helleristningene ved Evenhus til i dag."
     crumbs={crumbs({ label: "Historie", href: routes.history() })}
-    width="narrow"
   />
-  <div class="wrap-narrow pb-16">
+  <div class="wrap pb-16">
     <Timeline entries={entries} placeNames={placeNames} />
-    <p class="meta mt-12 normal-case tracking-normal">
+    <p class="meta mt-12 normal-case tracking-normal lg:ml-[calc(12rem+4rem)]">
       Hver hendelse er hentet fra historielagets egne tekster. Ser du en feil, eller vet du om noe som mangler? Ta kontakt.
     </p>
   </div>

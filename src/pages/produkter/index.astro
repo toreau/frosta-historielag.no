@@ -20,18 +20,18 @@ const fromPrice = (id: string) => {
 ---
 
 <Layout title={page.data.title} description={page.data.ingress} searchType="Side">
-  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()}>
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} tone="ochre">
     <div class="mt-4 max-w-[60ch] text-ink-soft"><Content /></div>
   </PageHeader>
   <div class="wrap pb-16">
-    <ul class="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {
         categories.map((c) => {
           const from = fromPrice(c.id);
           const count = products.filter((p) => p.data.category === c.id).length;
           return (
             <li class="card">
-              <CategoryCover title={c.data.title} image={c.data.image} alt={c.data.imageAlt} width={280} size="md" />
+              <CategoryCover title={c.data.title} image={c.data.image} alt={c.data.imageAlt} class="mb-5" />
               <h2 class="text-h3"><a href={routes.productCategory(c.id)}>{c.data.title}</a></h2>
               <p class="mt-2 text-ink-soft">{c.data.ingress}</p>
               <p class="meta mt-3">

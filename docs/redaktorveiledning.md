@@ -34,6 +34,10 @@ automatisk til «Tidligere arrangementer». Besøkende kan legge det inn i kalen
 
 Velg **Steder** og **Tema** – det er dette som gjør filtrene i bildearkivet nyttige. Fyll ut fotograf og kilde når du vet det.
 
+Noen bilder brukes også andre steder: stående bilder med temaet **Portretter** vises som et slektsalbum øverst på
+Slekt-siden og på Slekt-flisen på forsiden, og de første liggende bildene i arkivet vises i mosaikkene på forsiden og
+øverst i bildearkivet.
+
 ## Steder og kartet
 
 **Steder** er historiske steder og stedene bildene viser. Plasseringen settes ved å klikke i kartet. Huk av **Vis på

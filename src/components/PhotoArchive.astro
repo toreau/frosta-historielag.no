@@ -1,6 +1,7 @@
 ---
 /** Bildearkiv listing: header, filters and photo grid (all photos or one facet). */
 import type { CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import PageHeader from "./PageHeader.astro";
 import FilterBar from "./FilterBar.astro";
@@ -20,11 +21,22 @@ const { title, lead, description, photos, active } = Astro.props;
 const all = await getPhotos();
 const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
 const pageCrumbs = active ? trail({ label: "Bildearkiv", href: routes.photos() }) : trail();
+// A contact sheet in the header of the archive's front page.
+const sheet = active ? [] : all.filter((p) => p.data.image.width >= p.data.image.height).slice(0, 6);
 ---
 
 <Layout title={title} description={description ?? lead} searchable={!active} searchType="Bildearkiv">
-  <PageHeader title={title} lead={lead} crumbs={pageCrumbs}>
+  <PageHeader title={title} lead={lead} crumbs={pageCrumbs} tone="soot">
     <slot />
+    {
+      sheet.length > 0 && (
+        <div slot="visual" class="grid grid-cols-3 gap-1.5" aria-hidden="true">
+          {sheet.map((photo) => (
+            <Image src={photo.data.image} alt="" width={320} class="aspect-[4/3] w-full object-cover" />
+          ))}
+        </div>
+      )
+    }
   </PageHeader>
   <div class="wrap grid gap-8 pb-16">
     <FilterBar

@@ -1,4 +1,8 @@
 ---
+/**
+ * Site footer: a forest-green band that ends every page, with the society's
+ * drawing of Frosta's landmarks across the full width.
+ */
 import site from "../data/site.json";
 import { NAV, routes } from "../lib/routes";
 import { formatDate } from "../lib/format";
@@ -6,20 +10,16 @@ import { formatDate } from "../lib/format";
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer bg-paper-sunk">
-  <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:py-16">
+<footer class="site-footer band-night">
+  <div class="wrap grid gap-10 pt-14 pb-12 sm:grid-cols-2 lg:grid-cols-12 lg:pt-20">
     <div class="lg:col-span-4">
-      <a href={routes.home()} class="block w-48 text-ink no-underline">
-        <span class="logo-mark" aria-hidden="true"></span>
-        <span class="sr-only">Frosta Historielag – forsiden</span>
-      </a>
-      <p class="mt-5 max-w-xs font-serif text-lg italic leading-snug">{site.tagline}.</p>
-      <p class="meta mt-3">Stiftet {formatDate(site.foundedDate)}</p>
+      <p class="max-w-xs font-serif text-2xl leading-snug italic">{site.tagline}.</p>
+      <p class="meta mt-4">Stiftet {formatDate(site.foundedDate)}</p>
     </div>
 
     <div class="lg:col-span-3">
       <h2 class="kicker">Besøk oss</h2>
-      <address class="mt-3 not-italic leading-relaxed">
+      <address class="mt-3 leading-relaxed not-italic">
         {site.address}<br />
         {site.postalCode} {site.city}
       </address>
@@ -53,8 +53,12 @@ const year = new Date().getFullYear();
     </nav>
   </div>
 
-  <div>
-    <div class="wrap meta flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
+  <div class="wrap flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pb-8">
+    <a href={routes.home()} class="block w-full max-w-[34rem] text-ink no-underline">
+      <span class="logo-mark w-full" aria-hidden="true"></span>
+      <span class="sr-only">Frosta Historielag – forsiden</span>
+    </a>
+    <div class="meta flex flex-wrap items-center gap-x-6 gap-y-2">
       <p>© {year} {site.name}</p>
       <ul class="flex flex-wrap gap-x-5 gap-y-1">
         <li><a class="link" href={routes.privacy()}>Personvern</a></li>

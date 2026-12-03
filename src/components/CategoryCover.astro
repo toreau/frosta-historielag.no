@@ -1,8 +1,10 @@
 ---
 /**
- * A product category's picture on a paper mat, in a fixed-height box: the
- * space is reserved before the lazy image loads (no layout shift) and titles
- * line up across a row. Without a picture, a typographic cover stands in.
+ * A product category's or product's picture, centred on a tinted panel of
+ * fixed proportions: a row of cards lines up whatever the size of the
+ * picture (book covers are often only ~130 px wide, and are never upscaled),
+ * and the space is reserved before a lazy image loads, so the page doesn't
+ * jump. Without a picture, a typographic cover stands in.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -12,29 +14,24 @@ interface Props {
   image?: ImageMetadata;
   alt?: string;
   width?: number;
-  size?: "md" | "lg";
+  class?: string;
 }
 
-const { title, image, alt = "", width = 320, size = "lg" } = Astro.props;
-const large = size === "lg";
+const { title, image, alt = "", width = 400, class: className } = Astro.props;
 ---
 
-<div class:list={["mb-5 flex items-end", large ? "h-64" : "h-52"]}>
+<div class:list={["cover-panel", className]}>
   {
     image ? (
-      <div class="print">
-        <Image src={image} alt={alt} width={width} class:list={["w-auto", large ? "max-h-56" : "max-h-44"]} />
-      </div>
+      <Image
+        src={image}
+        alt={alt}
+        width={Math.min(width, image.width)}
+        class:list={[image.height >= image.width * 0.9 && "cover-upright"]}
+      />
     ) : (
-      <div class="print" aria-hidden="true">
-        <div
-          class:list={[
-            "grid aspect-[3/4] place-items-center bg-forest p-4 text-center font-serif leading-tight text-forest-ink",
-            large ? "w-36 text-2xl" : "w-28 text-xl",
-          ]}
-        >
-          {title}
-        </div>
+      <div class="cover-fallback grid place-items-center bg-forest p-4 text-center font-serif text-2xl leading-tight text-forest-ink" aria-hidden="true">
+        {title}
       </div>
     )
   }

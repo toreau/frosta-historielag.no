@@ -59,7 +59,7 @@ const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? 
     }
     {
       products.length > 0 ? (
-        <ul class="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((product) => <ProductCard product={product} />)}
         </ul>
       ) : (
