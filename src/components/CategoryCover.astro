@@ -2,7 +2,7 @@
 /**
  * A product category's or product's picture, centred on a tinted panel of
  * fixed proportions: a row of cards lines up whatever the size of the
- * picture (book covers are often only ~130 px wide, and are never upscaled),
+ * picture (book covers are often only ~130 px wide; upright ones fill the panel height),
  * and the space is reserved before a lazy image loads, so the page doesn't
  * jump. Without a picture, a typographic cover stands in.
  */
@@ -14,10 +14,12 @@ interface Props {
   image?: ImageMetadata;
   alt?: string;
   width?: number;
+  /** Load at once (covers in the first screenful). */
+  eager?: boolean;
   class?: string;
 }
 
-const { title, image, alt = "", width = 400, class: className } = Astro.props;
+const { title, image, alt = "", width = 400, eager = false, class: className } = Astro.props;
 ---
 
 <div class:list={["cover-panel", className]}>
@@ -27,10 +29,13 @@ const { title, image, alt = "", width = 400, class: className } = Astro.props;
         src={image}
         alt={alt}
         width={Math.min(width, image.width)}
+        loading={eager ? "eager" : "lazy"}
         class:list={[image.height >= image.width * 0.9 && "cover-upright"]}
       />
     ) : (
-      <div class="cover-fallback grid place-items-center bg-forest p-4 text-center font-serif text-2xl leading-tight text-forest-ink" aria-hidden="true">
+      // The light-mode brand colours in both modes: a book cover, not a panel
+      // (forest turns pale green in dark mode).
+      <div class="cover-fallback grid place-items-center bg-(--light-forest) p-4 text-center font-serif text-2xl leading-tight text-(--light-forest-ink)" aria-hidden="true">
         {title}
       </div>
     )

@@ -1,0 +1,28 @@
+name: Nightly rebuild
+
+# Cloudflare Pages only builds on push, but some of the site depends on the
+# date: «Månedens bilde», upcoming vs. past events, the Christmas order of the
+# publications and the © year. A Cloudflare deploy hook rebuilds the site
+# every night, also when nobody has committed for weeks.
+# Setup (once): docs/cms-oppsett.md, «Nattlig bygging».
+on:
+  schedule:
+    - cron: "15 3 * * *" # 03:15 UTC, just after midnight in Norway
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the Cloudflare Pages deploy hook
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::The secret CLOUDFLARE_DEPLOY_HOOK is not set (see docs/cms-oppsett.md); nothing to do."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$HOOK" > /dev/null

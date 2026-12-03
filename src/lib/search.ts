@@ -184,9 +184,18 @@ export function createResultLink(
   if (classes.url) {
     const url = document.createElement("span");
     url.className = classes.url;
-    url.textContent = item.url;
+    url.textContent = readableUrl(item.url);
     link.append(url);
   }
 
   return link;
+}
+
+/** «/om-oss/heder-og-aere/#for-%C3%A6resmedlemskapet» → «…#for-æresmedlemskapet». */
+export function readableUrl(url: string): string {
+  try {
+    return decodeURI(url);
+  } catch {
+    return url;
+  }
 }

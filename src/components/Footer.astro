@@ -35,15 +35,15 @@ const year = new Date().getFullYear();
     <div class="lg:col-span-3">
       <h2 class="kicker">Støtt laget</h2>
       <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt class="text-ink-soft">Vipps</dt>
-        <dd class="font-medium tabular-nums">#{site.vipps}</dd>
-        <dt class="text-ink-soft">Kontonr.</dt>
-        <dd class="font-medium tabular-nums">{site.account}</dd>
+        <dt class="text-ink-soft">Vipps</dt>{" "}
+        <dd class="font-medium tabular-nums">#{site.vipps}</dd>{" "}
+        <dt class="text-ink-soft">Kontonr.</dt>{" "}
+        <dd class="font-medium tabular-nums">{site.account}</dd>{" "}
       </dl>
       <a href={routes.membership()} class="btn btn-primary mt-5">Bli medlem</a>
     </div>
 
-    <nav aria-label="Bunnmeny" class="lg:col-span-2">
+    <nav id="bunnmeny" aria-label="Bunnmeny" class="scroll-mt-6 lg:col-span-2">
       <h2 class="kicker">Snarveier</h2>
       <ul class="mt-3 space-y-1.5">
         {NAV.map((item) => <li><a class="link" href={item.href}>{item.label}</a></li>)}

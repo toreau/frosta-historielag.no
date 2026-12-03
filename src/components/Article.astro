@@ -7,7 +7,7 @@ import ArchivePhoto from "./ArchivePhoto.astro";
 import YouTube from "./YouTube.astro";
 import WikipediaArticle from "./WikipediaArticle.astro";
 import { getPlaces } from "../lib/content";
-import { formatDate } from "../lib/format";
+import { excerpt, formatDate, formatLooseDate, meetingLabel } from "../lib/format";
 import { routes, type Crumb } from "../lib/routes";
 
 interface Props {
@@ -20,16 +20,22 @@ const { entry, crumbs, kicker, searchType } = Astro.props;
 const { Content } = await render(entry);
 const data = entry.data as Partial<CollectionEntry<"pages">["data"]> & { title: string };
 const isHonorary = data.kind === "aeresmedlem";
-const meta = isHonorary && data.appointed
-  ? `Utnevnt ${formatDate(data.appointed)}`
-  : typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date)
-    ? formatDate(data.date)
-    : data.date;
+const meta =
+  entry.collection === "reports"
+    ? meetingLabel(entry.data)
+    : isHonorary && data.appointed
+      ? `Utnevnt ${formatDate(data.appointed)}`
+      : typeof data.date === "string"
+        ? formatLooseDate(data.date)
+        : undefined;
 const placeNames = new Map((await getPlaces()).map((p) => [p.id, p.data.name]));
 const related = (data.places ?? []).filter((id) => placeNames.has(id));
+// Pages without an ingress (and reports, which have none) describe themselves
+// with the start of their text instead of the site-wide default.
+const description = data.ingress ?? (excerpt(entry.body ?? "") || undefined);
 ---
 
-<Layout title={data.title} description={data.ingress} image={data.image} type="article" searchType={searchType}>
+<Layout title={data.title} description={description} image={data.image} type="article" searchType={searchType}>
   <PageHeader
     title={data.title}
     kicker={kicker ?? (isHonorary ? "Æresmedlem" : undefined)}
@@ -38,14 +44,14 @@ const related = (data.places ?? []).filter((id) => placeNames.has(id));
     meta={meta}
     width="narrow"
   />
-  <div class="wrap-narrow grid gap-10 pb-16">
+  <div class="wrap-narrow grid grid-cols-[minmax(0,1fr)] gap-10 pb-16">
     {
       data.facts && data.facts.length > 0 && (
         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {data.facts.map((fact) => (
             <div>
-              <dt class="meta">{fact.label}</dt>
-              <dd class="mt-1 font-serif text-3xl tabular-nums">{fact.value}</dd>
+              <dt class="meta">{fact.label}</dt>{" "}
+              <dd class="mt-1 font-serif text-3xl tabular-nums">{fact.value}</dd>{" "}
             </div>
           ))}
         </dl>

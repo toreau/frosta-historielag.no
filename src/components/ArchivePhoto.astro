@@ -1,7 +1,8 @@
 ---
 /**
  * An archival photo shown as a print on a paper mat, with caption and a
- * monospace metadata line. Never upscaled (layout: constrained).
+ * monospace metadata line. The file is never larger than the scan (layout: constrained),
+ * but the picture fills its column (`.print img`), so a small scan is drawn larger.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";

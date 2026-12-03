@@ -14,10 +14,11 @@ npm run test         # vitest: unit + content + build (build tests need dist/)
 npm run test:unit    # vitest tests/unit
 npm run test:content # vitest tests/content — validates every entry with the real schemas
 npm run test:build   # build + vitest tests/build — invariants on dist/
-npm run test:e2e     # playwright; builds unless PW_SKIP_BUILD=1, serves via scripts/serve-dist.mjs
+npm run test:e2e     # playwright; builds unless PW_SKIP_BUILD=1, serves via scripts/serve-dist.mjs on port 4329
 ```
 
-Node 24 LTS (`.nvmrc`; CI, Docker and Cloudflare Pages read it). TypeScript stays on 5.9 for `@astrojs/check`.
+Node 24 LTS (`.nvmrc`; CI and Cloudflare Pages read it, the Dockerfile pins `node:24-alpine` — change in lockstep).
+TypeScript stays on 5.9 for `@astrojs/check`.
 
 ## Architecture
 
@@ -25,17 +26,28 @@ Node 24 LTS (`.nvmrc`; CI, Docker and Cloudflare Pages read it). TypeScript stay
   proxy for the CMS), limited to `/auth` and `/callback` by `public/_routes.json`.
 - **Routes and navigation:** `src/lib/routes.ts` is the single source of URLs, the six-item `NAV`, breadcrumbs and
   `RESERVED_SLUGS`. Pages and tests build links through it. All routes end with `/`.
-- **Zero framework JS.** No Alpine. Mobile menu = native Popover API; photo «lightbox» = a page per photo with
+- **Zero framework JS.** No Alpine. Mobile menu = native Popover API (autofocus on the close button; browsers without
+  popover support get a link to the footer menu `#bunnmeny`); photo «lightbox» = a page per photo with
   cross-document view transitions (`@view-transition` + typed `attr()` on `[data-vt]`, no inline styles). Small
   bundled scripts only: search (`src/pages/sok.astro` + `src/lib/search.ts`; every heading with an `id` inside
   `data-pagefind-body` becomes its own hit linking to `#id`, so timeline entries carry their id on the `<h3>`), the
-  upcoming-events date correction (`src/scripts/events-today.ts`), the membership thank-you banner.
+  upcoming-events date correction (`src/scripts/events-today.ts`), the membership thank-you banner, the mobile menu
+  closing when focus leaves it (`Header.astro`) and Astro's link prefetch (`prefetch` in `astro.config.mjs`).
+- **Search index text:** Pagefind joins adjacent `dt`/`dd`, links and spans without a space («TemaSjø og kai»), and
+  Astro drops the newlines between them: put `{" "}` between such elements. Hidden or decorative text (empty states,
+  the thank-you banner, map credits) gets `data-pagefind-ignore`.
+- **Old browsers:** every theme colour is a `light-dark()` pair of a raw palette in `:root`; browsers without
+  `light-dark()` get the same palette from an `@supports not (color: light-dark(#000, #fff))` block in `global.css`.
+  Keep the two in step when adding a colour.
 - **CSP:** Astro `security.csp` emits a hash-based `<meta>` CSP on every page (`astro.config.mjs`): no
   `unsafe-inline`/`unsafe-eval`; `'wasm-unsafe-eval'` for Pagefind; `frame-src` youtube-nocookie; `form-action`
   FormSubmit. Never use `is:inline`, `style=""`, `define:vars` or inline event handlers — they are not hashed and get
-  blocked. `/admin/` has its own relaxed meta CSP in `public/admin/index.html`. **Never put a CSP in `_headers`**:
-  Cloudflare merges matching rules and browsers AND multiple policies.
-- **Fonts:** Astro Fonts API, `local` provider over `@fontsource-variable/{newsreader,inter}` files (no network at build).
+  blocked. `/admin/` has its own relaxed meta CSP in `public/admin/index.html` (`'wasm-unsafe-eval'` for the HEIC
+  decoder and WebP encoder, `*.tile.openstreetmap.org` for the map field). **Never put a CSP in `_headers`**:
+  Cloudflare merges matching rules and browsers AND multiple policies; every `_headers` rule for `/*` also reaches
+  `/admin/` (so `Permissions-Policy` keeps `geolocation=(self)` for the map field's «use my location»).
+- **Fonts:** Astro Fonts API, `local` provider over `@fontsource-variable/{newsreader,inter}` files (no network at
+  build). Newsreader roman keeps the optical-size axis for the titles; the italic is the lighter weight-only file.
 - **Markdown:** rendered by Astro (`render()` from `astro:content`, Sätteri processor; typed «» kept, `--` → –).
   Raw HTML in Markdown is passed through unsanitised: content tests ban `<script>`, `<iframe>`, `on*=` and
   `javascript:`, the CMS is rich-text only, and the CSP blocks injected scripts.
@@ -83,15 +95,18 @@ sheet of photos with `.overlay-caption`), `.offer` (orderable offer). The logo i
 
 **Use the width.** Mobile stacks; desktop must not leave half the grid empty. `PageHeader` puts the title left and
 the ingress right, or text left and a `visual` slot right (`bleed` for an `.edge-photo` to the window edge); listings
-use grids of equal cards, small pictures go in mosaics, panels and shelves (most scans are under 500 px and are never
-upscaled), and long sidebars are sticky.
+use grids of equal cards, small pictures go in mosaics, panels and shelves, and long sidebars are sticky. Most scans
+are under 500 px: a photo page shows the scan at up to 2× (max 1100 px, `widths` must end with the original so
+`srcset` offers it), `ArchivePhoto` fills its column, and upright covers fill their panel's height; nothing else
+enlarges a picture, and share images under 600 px fall back to `og-default.png`.
 
 **No decorative rules.** Separate with space, size and colour (bands, `bg-paper-sunk` panels), not lines over headings,
-cards or list items; thin rules are kept only between table rows, in the mobile menu and on the timeline.
+cards or list items; thin rules are kept only between table rows, under the site header, in the mobile menu and on the
+timeline.
 
 **Section colours** come from the old farm paints of the bygd, and each hub has one — on its `PageHeader` (`tone`)
-and its front-page tile: Historie `night` (spruce green), Bildearkiv `soot` (darkroom), Aktuelt `fjord` (fjord blue),
-Slekt `brick` (barn red), Produkter `ochre` (yellow ochre), Om oss `sunk`. The dark bands (`.band-night`,
+and its front-page tile: Historie `night` (spruce green), Bildearkiv `soot` (darkroom), Aktuelt and Hva skjer `fjord`
+(fjord blue), Slekt `brick` (barn red), Produkter `ochre` (yellow ochre), Om oss `sunk` (no tile). The dark bands (`.band-night`,
 `.band-soot`, `.band-fjord`, `.band-brick`) set `color-scheme: dark`, so every `light-dark()` token inside resolves to
 its dark value and components adapt without variants; `.band-ochre` is the light counterpart (`color-scheme: light`,
 darker accent, black buttons). Each band retunes `rust`/`forest` for ≥ 4.5:1 and keeps a light photo mat. Band
@@ -110,19 +125,26 @@ the Frostaboka shelf and offers come from the product collections, the confirmat
 - `@sveltia/cms` is pinned in `package.json`; `scripts/copy-sveltia.mjs` copies `dist/` (bundle + `chunks/`) into
   `public/admin/` (gitignored). Lazy chunks load same-origin; language files come from unpkg (allowed in admin CSP).
 - Config is generated: `src/cms/config.ts` → `/admin/config.json` (linked via `rel="cms-config-url"`). Vocabularies
-  come from the content schemas; `tests/unit/cms.test.ts` catches drift.
+  come from the content schemas; `tests/unit/cms.test.ts` catches fields the schemas don't know. Copy the schemas'
+  limits (`minlength`/`maxlength`/`pattern`/`min`/`max`) into the CMS fields: a save the build rejects keeps the old
+  site and blocks every later save. Sveltia ignores `step`, and writes date-like text unquoted, so free-text schema
+  fields go through `text()` (a YAML timestamp becomes text again). Only offer fields the site renders.
 - Saves commit straight to `main` (`publish_mode: simple`); editors need the `main-protection` ruleset bypass.
   Setup, OAuth and env vars: `docs/cms-oppsett.md`. Editor guide (Norwegian): `docs/redaktorveiledning.md`.
+- The OAuth callback answers every failure with a page that posts `{ error, errorCode }` (Sveltia's codes) to the CMS.
 - Don't set COOP headers (breaks the OAuth popup). Don't load the CMS from an Astro page.
 
 ## Testing
 
 - **Vitest** — `tests/helpers/content.ts` reads entry folders with real YAML and validates them with the real
   schemas; expectations derive from content. Unit (routes, format, geo/UTM33, feeds, photos, schemas, CMS drift,
-  DOM with happy-dom), content integrity, and build invariants (per-page CSP token checks and inline hashes, no
-  inline styles, one h1, image alt/size, JSON-LD, RSS/ICS, sitemap, Pagefind, CMS bundle).
-- **Playwright** — desktop, mobile and a dark-mode project (axe only). `webServer` uses `scripts/serve-dist.mjs`
-  (applies `_headers`/`_redirects` like Cloudflare). YouTube is stubbed via `stubExternal()`.
+  DOM with happy-dom), content integrity (links only to published pages), and build invariants (per-page CSP token
+  checks and inline hashes, no inline styles, one h1, image alt/size, JSON-LD, RSS/ICS, sitemap, Pagefind, CMS
+  bundle, every internal link and `#anchor` resolves). Content is validated from YAML parsed like Astro does
+  (timestamps become `Date`).
+- **Playwright** — desktop, mobile and a dark-mode project (axe only). `webServer` uses `scripts/serve-dist.mjs` on
+  port 4329 (applies every matching `_headers` rule and `_redirects` like Cloudflare). YouTube is stubbed via
+  `stubExternal()`.
 - **CI** — `.github/workflows/ci.yml`: `npm audit --audit-level=high` (blocking) → check → unit/content → build →
   build tests → e2e (`PW_SKIP_BUILD=1`). Required checks: `test` and `dependency-review` (don't rename the jobs).
   On `main`: trusted builder → image scan (pinned SHAs; change in lockstep). Nothing deploys the image any more: the
@@ -132,8 +154,10 @@ the Frostaboka shelf and offers come from the product collections, the confirmat
 
 - Cloudflare Pages builds `main` (`npm run build`, output `dist/`). Manual: `npx wrangler@4 pages deploy dist
   --project-name=frosta-historielag --branch=main`. Site URL is defined once in `astro.config.mjs` (`site`).
-- `public/_headers`: security headers (incl. `X-Frame-Options`), one Cache-Control rule per path (`/_astro/*`
-  immutable, `/pagefind/*` revalidated). `public/_redirects`: moved pages.
+- `.github/workflows/rebuild.yml` calls a Cloudflare deploy hook every night (secret `CLOUDFLARE_DEPLOY_HOOK`), so
+  date-dependent output (Månedens bilde, upcoming events, the Christmas order, ©) stays current without commits.
+- `public/_headers`: security headers (incl. `X-Frame-Options` and HSTS), one Cache-Control rule per path
+  (`/_astro/*` immutable, `/pagefind/*` revalidated). `public/_redirects`: moved pages.
 - Container: `Dockerfile` (node:24-alpine build → nginx-unprivileged, port 8080, read-only rootfs). Must stay
   single-arch with zero HIGH/CRITICAL findings.
 - Domain cutover from the old WordPress site: `docs/migrering/README.md`.

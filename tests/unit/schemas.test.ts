@@ -65,4 +65,18 @@ describe("content schemas", () => {
     expect(schemas.products(image).parse({ name: "Bok", category: "div-boker" }).price).toBeUndefined();
     expect(schemas.products(image).safeParse({ name: "Bok", category: "div-boker", price: 0 }).success).toBe(false);
   });
+
+  it("reads a YAML timestamp in a free-text field back as text", () => {
+    // Sveltia writes 1955-06-17 unquoted; Astro's YAML parser turns it into a Date.
+    const photo = schemas.photos(image).parse({ title: "Bilde", image: "a.jpg", alt: "Et bilde", dateText: new Date("1955-06-17") });
+    expect(photo.dateText).toBe("1955-06-17");
+    expect(schemas.asText(new Date("2026-01-02T10:30:00Z"))).toBe("2026-01-02 10:30:00");
+    expect(schemas.asText("før 1914")).toBe("før 1914");
+  });
+
+  it("rejects an event that ends before it starts", () => {
+    const base = { title: "Møte", date: "2027-06-12" };
+    expect(schemas.events(image).safeParse({ ...base, endDate: "2027-06-11" }).success).toBe(false);
+    expect(schemas.events(image).safeParse({ ...base, endDate: "2027-06-14" }).success).toBe(true);
+  });
 });

@@ -2,7 +2,7 @@
 /** Frosta's history as a vertical timeline, grouped into eras. */
 import { render, type CollectionEntry } from "astro:content";
 import { routes } from "../lib/routes";
-import { yearLabel } from "../lib/format";
+import { timelineLabel, yearLabel } from "../lib/format";
 
 interface Props {
   entries: CollectionEntry<"timeline">[];
@@ -24,12 +24,15 @@ const eras = ERAS.map((era, i) => ({
 })).filter((era) => era.entries.length > 0);
 
 const rendered = new Map(await Promise.all(entries.map(async (e) => [e.id, (await render(e)).Content] as const)));
+// An era runs from the start of its first entry to the end of its last one.
 const span = (list: CollectionEntry<"timeline">[]) => {
-  const [first, last] = [label(list[0]), label(list[list.length - 1])];
+  const { data: a } = list[0];
+  const { data: z } = list[list.length - 1];
+  const first = a.label ?? yearLabel(a.year, a.approx);
+  const last = z.label ?? (z.yearEnd !== undefined ? yearLabel(z.yearEnd) : yearLabel(z.year, z.approx));
   return first === last ? first : `${first} – ${last}`;
 };
-const label = (e: CollectionEntry<"timeline">) =>
-  e.data.label ?? (e.data.yearEnd ? `${yearLabel(e.data.year, e.data.approx)}–${e.data.yearEnd}` : yearLabel(e.data.year, e.data.approx));
+const label = (e: CollectionEntry<"timeline">) => timelineLabel(e.data);
 ---
 
 <div class="grid gap-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16">
@@ -71,7 +74,7 @@ const label = (e: CollectionEntry<"timeline">) =>
                     <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-small">
                       {entry.data.place && placeNames.has(entry.data.place) && (
                         <a class="more" href={routes.place(entry.data.place)}>{placeNames.get(entry.data.place)}</a>
-                      )}
+                      )}{" "}
                       {entry.data.link && <a class="more" href={entry.data.link}>Les mer</a>}
                     </p>
                   )}

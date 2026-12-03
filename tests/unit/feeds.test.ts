@@ -55,4 +55,16 @@ describe("iCalendar", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:20240316");
     expect(ics).toContain("DTEND;VALUE=DATE:20240317");
   });
+
+  it("ends a multi-day event on its end date", () => {
+    const ics = icsEvent({ uid: "a@b", title: "Utstilling", date: "2027-06-12", endDate: "2027-06-14", startTime: "10:00", url: "https://example.org/" });
+    expect(ics).toContain("DTSTART:20270612T080000Z");
+    expect(ics).toContain("DTEND:20270614T100000Z");
+  });
+
+  it("lets an event past midnight end the next day", () => {
+    const ics = icsEvent({ uid: "a@b", title: "Julebord", date: "2026-12-05", startTime: "19:00", endTime: "01:00", url: "https://example.org/" });
+    expect(ics).toContain("DTSTART:20261205T180000Z");
+    expect(ics).toContain("DTEND:20261206T000000Z");
+  });
 });

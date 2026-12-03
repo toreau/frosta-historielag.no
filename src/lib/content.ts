@@ -39,8 +39,9 @@ export async function getPlaces() {
   );
 }
 
+/** Oldest first; entries in the same year by id, so the order is the same on every machine. */
 export async function getTimeline() {
-  return (await getPublished("timeline")).sort((a, b) => a.data.year - b.data.year);
+  return (await getPublished("timeline")).sort((a, b) => a.data.year - b.data.year || a.id.localeCompare(b.id));
 }
 
 /** A landing page's editable text (section: landing). */

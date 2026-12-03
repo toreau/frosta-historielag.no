@@ -7,17 +7,22 @@ import { photoDate } from "../lib/photos";
 interface Props {
   photo: CollectionEntry<"photos">;
   headingLevel?: "h2" | "h3";
+  /** Load at once (tiles in the first screenful). */
+  eager?: boolean;
 }
-const { photo, headingLevel: Heading = "h3" } = Astro.props;
+const { photo, headingLevel: Heading = "h3", eager = false } = Astro.props;
 const { title, image, alt } = photo.data;
 const dating = photoDate(photo.data);
 ---
 
 <li class="card group">
   <div class="print transition-transform duration-300 group-hover:-rotate-1 motion-reduce:transition-none">
+    {/* An alt text that only repeats the title (shown right below) would be
+        read twice; then the picture is described by the title alone. */}
     <Image
       src={image}
-      alt={alt}
+      alt={alt.trim() === title.trim() ? "" : alt}
+      loading={eager ? "eager" : "lazy"}
       width={480}
       sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
       class="aspect-[4/3] object-cover"

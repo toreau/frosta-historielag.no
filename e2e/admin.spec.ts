@@ -8,9 +8,23 @@ test.describe("admin panel (Sveltia CMS)", () => {
     const res = await page.request.get("/admin/");
     expect(res.headers()["content-security-policy"]).toBeUndefined();
     await page.goto("/admin/");
-    const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+    const csp = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")) ?? "";
     expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.github\.com/);
-    expect(csp).toMatch(/script-src (?![^;]*unsafe-)[^;]*;/);
+    const scriptSrc = csp.split(";").map((d) => d.trim().split(/\s+/)).find(([name]) => name === "script-src") ?? [];
+    // WebAssembly (HEIC decoding, WebP encoding) yes; inline or eval'd scripts no.
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
+    expect(csp).toMatch(/img-src [^;]*https:\/\/\*\.tile\.openstreetmap\.org/);
+  });
+
+  test("the site-wide headers reach the CMS without blocking its features", async ({ request }) => {
+    // Cloudflare applies every matching _headers rule, so /admin/ inherits /*.
+    const headers = (await request.get("/admin/")).headers();
+    expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(headers["permissions-policy"]).toContain("geolocation=(self)");
+    // COOP would break the OAuth popup.
+    expect(headers["cross-origin-opener-policy"]).toBeUndefined();
   });
 
   test("serves the generated configuration", async ({ request }) => {

@@ -22,8 +22,6 @@ updates:
         patterns:
           - "@astrojs/sitemap"
           - "astro"
-          - "marked"
-          - "isomorphic-dompurify"
           - "tailwindcss"
           - "@tailwindcss/*"
         update-types:

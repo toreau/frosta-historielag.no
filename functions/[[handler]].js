@@ -144,20 +144,28 @@ function safeJsString(value) {
     .replace(/\u2029/g, "\\u2029");
 }
 
+// Error results in the shape Sveltia CMS reads ({ error, errorCode }); the
+// codes are ones the CMS shows translated messages for. Fixed texts only:
+// GitHub's own error text is never echoed.
+export const AUTH_ERRORS = {
+  token: { errorCode: "TOKEN_REQUEST_FAILED", error: "GitHub ga ingen tilgangsnøkkel. Prøv igjen." },
+  denied: { errorCode: "AUTH_CODE_REQUEST_FAILED", error: "Innloggingen ble avbrutt eller avvist hos GitHub." },
+  state: { errorCode: "CSRF_DETECTED", error: "Innloggingen er utløpt eller kom fra en annen fane. Prøv igjen." },
+};
+
 // Builds the callback page. The bearer token (if any) exists only transiently
-// in this response so the exact-origin Decap opener can receive it. It is
-// never logged or stored.
-export function buildCallbackPage({ type, payload, expectedOrigin }) {
+// in this response so the exact-origin CMS opener can receive it. It is
+// never logged or stored. Failures post an error result the same way, so the
+// CMS shows what went wrong and the popup closes itself.
+export function buildCallbackPage({ type, payload, expectedOrigin, error = AUTH_ERRORS.token }) {
   const nonce = randomHex(16);
   const isSuccess = type === "success";
   const heading = isSuccess ? "Innlogging vellykket" : "Innlogging feilet";
-  const message = isSuccess
-    ? "Du kan lukke dette vinduet."
-    : "GitHub-autentisering feilet. Lukk vinduet og prøv igjen.";
+  const message = isSuccess ? "Du kan lukke dette vinduet." : `${error.error} Lukk vinduet hvis det ikke lukker seg selv.`;
   const originJs = safeJsString(expectedOrigin);
   const resultExpr = isSuccess
     ? `"authorization:github:success:" + ${safeJsString(JSON.stringify(payload))}`
-    : `"authorization:github:error:" + ${safeJsString(JSON.stringify({ message: "authentication_failed" }))}`;
+    : `"authorization:github:error:" + ${safeJsString(JSON.stringify(error))}`;
 
   const html = `<!doctype html>
 <html lang="no">
@@ -192,9 +200,9 @@ export function buildCallbackPage({ type, payload, expectedOrigin }) {
   return { html, nonce };
 }
 
-function callbackResponse(html, nonce) {
+function callbackResponse(html, nonce, status = 200) {
   return new Response(html, {
-    status: 200,
+    status,
     headers: {
       "Content-Type": "text/html; charset=UTF-8",
       "Cache-Control": "no-store",
@@ -264,13 +272,17 @@ export async function onRequest({ request, env, next }) {
       return clearCookieIfPresent(new Response("OAuth is not configured", { status: 500 }));
     }
 
+    // Without a code the editor cancelled (or GitHub refused) the sign-in.
     if (!code) {
-      return clearCookieIfPresent(new Response("Missing code", { status: 400 }));
+      const { html, nonce } = buildCallbackPage({ type: "error", error: AUTH_ERRORS.denied, expectedOrigin });
+      return clearCookieIfPresent(callbackResponse(html, nonce, 400));
     }
 
+    // A missing, expired or mismatched state: tell the CMS instead of leaving
+    // the popup on a bare error text.
     const fail = (status) => {
-      if (rawCookie) return new Response("Invalid state", { status, headers: { "Set-Cookie": cookieSet("", 0) } });
-      return new Response("Invalid state", { status });
+      const { html, nonce } = buildCallbackPage({ type: "error", error: AUTH_ERRORS.state, expectedOrigin });
+      return clearCookieIfPresent(callbackResponse(html, nonce, status));
     };
 
     if (!rawCookie || !stateParam) {
@@ -309,9 +321,9 @@ export async function onRequest({ request, env, next }) {
       }
       token = data.access_token;
     } catch {
-      // Generic error to the Decap opener; never echo GitHub error text or
+      // Generic error to the CMS opener; never echo GitHub error text or
       // any credential material. Cookie is consumed (one-time semantics).
-      const { html, nonce } = buildCallbackPage({ type: "error", payload: null, expectedOrigin });
+      const { html, nonce } = buildCallbackPage({ type: "error", error: AUTH_ERRORS.token, expectedOrigin });
       const res = callbackResponse(html, nonce);
       res.headers.set("Set-Cookie", cookieSet("", 0));
       return res;

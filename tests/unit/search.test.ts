@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRelevantMatch, sectionHits, type MatchData, type PageData } from "../../src/lib/search";
+import { isRelevantMatch, readableUrl, sectionHits, type MatchData, type PageData } from "../../src/lib/search";
 
 /** A Pagefind result whose marked words are the ones in [brackets]. */
 function hit(text: string, meta: MatchData["meta"] = {}): MatchData {
@@ -75,5 +75,12 @@ describe("sectionHits", () => {
   it("lists at most three sections of one page", () => {
     const subs = [1, 2, 3, 4].map((n) => ({ title: `S${n}`, url: `/historie/tidslinje/#s${n}`, excerpt: "", locations: [11] }));
     expect(sectionHits("Vold", timeline(subs))).toHaveLength(3);
+  });
+});
+
+describe("result addresses", () => {
+  it("shows Norwegian letters instead of percent codes", () => {
+    expect(readableUrl("/om-oss/heder-og-aere/#for-%C3%A6resmedlemskapet")).toBe("/om-oss/heder-og-aere/#for-æresmedlemskapet");
+    expect(readableUrl("/bad/%E0%A4%A")).toBe("/bad/%E0%A4%A");
   });
 });

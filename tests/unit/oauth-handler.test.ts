@@ -335,7 +335,7 @@ describe("onRequest /callback", () => {
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
-  it("Decap error wire payload uses message-compatible format", async () => {
+  it("error results use Sveltia's { error, errorCode } shape", async () => {
     const { cookie, state } = await beginAuth();
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ error: "bad_verification_code" }), {
@@ -349,12 +349,35 @@ describe("onRequest /callback", () => {
     const res = await onRequest({ request: req, env: makeEnv(), next });
     const html = await res.text();
     expect(html).toContain("authorization:github:error:");
-    // The error payload is embedded as a JS string literal (JSON.stringify
-    // escapes the inner quotes), message-compatible with Decap 3.15.1 which
-    // consumes the .message property. No "error" property is emitted.
-    expect(html).toContain('{\\"message\\":\\"authentication_failed\\"}');
-    expect(html).toContain("authentication_failed");
-    expect(html).not.toMatch(/"error"\s*:/);
+    // The payload is embedded as a JS string literal (JSON.stringify escapes
+    // the inner quotes). Sveltia reads result.error and result.errorCode.
+    expect(html).toContain('\\"errorCode\\":\\"TOKEN_REQUEST_FAILED\\"');
+    expect(html).toContain('\\"error\\":');
+    expect(html).not.toContain("bad_verification_code");
+  });
+
+  it("a cancelled sign-in tells the CMS instead of leaving a bare text page", async () => {
+    const { cookie, state } = await beginAuth();
+    const req = new Request(`https://frosta-historielag.pages.dev/callback?error=access_denied&state=${state}`, {
+      headers: { cookie },
+    });
+    const res = await onRequest({ request: req, env: makeEnv(), next });
+    expect(res.status).toBe(400);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("authorization:github:error:");
+    expect(html).toContain("AUTH_CODE_REQUEST_FAILED");
+    expect(html).not.toContain("access_denied");
+    expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("an expired or foreign state reports CSRF_DETECTED to the CMS", async () => {
+    const req = new Request(`https://frosta-historielag.pages.dev/callback?code=code123&state=abc`);
+    const res = await onRequest({ request: req, env: makeEnv(), next });
+    expect(res.status).toBe(400);
+    const html = await res.text();
+    expect(html).toContain("authorization:github:error:");
+    expect(html).toContain("CSRF_DETECTED");
   });
 
   it("callback HTML has no inline body style (CSP-compatible)", async () => {
@@ -397,7 +420,7 @@ describe("onRequest /callback", () => {
     const res = await onRequest({ request: req, env: makeEnv(), next });
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("authentication_failed");
+    expect(html).toContain("TOKEN_REQUEST_FAILED");
     expect(html).not.toContain("bad_verification_code");
     expect(html).not.toContain("The code passed is incorrect");
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");

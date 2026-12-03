@@ -20,7 +20,8 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
 
   image: {
-    // Never upscale: most archival scans are under 800 px wide.
+    // No upscaled files: most archival scans are under 800 px wide, and srcset
+    // never goes past the original (a photo page lists its widths explicitly).
     layout: "constrained",
     responsiveStyles: true,
     breakpoints: [320, 480, 640, 800, 1000, 1280],
@@ -34,9 +35,12 @@ export default defineConfig({
       display: "swap",
       fallbacks: ["Georgia", "serif"],
       options: {
+        // Roman keeps the optical-size axis (132 KB) for the large titles; the
+        // italic (captions, the footer tagline, emphasis) is the weight-only
+        // file (65 KB instead of 147 KB), since every page loads it.
         variants: [
           { src: [fontFile("newsreader", "newsreader-latin-standard-normal.woff2")], weight: "200 800", style: "normal" },
-          { src: [fontFile("newsreader", "newsreader-latin-standard-italic.woff2")], weight: "200 800", style: "italic" },
+          { src: [fontFile("newsreader", "newsreader-latin-wght-italic.woff2")], weight: "200 800", style: "italic" },
         ],
       },
     },

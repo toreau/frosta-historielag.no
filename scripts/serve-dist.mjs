@@ -2,12 +2,14 @@
 //
 // Replicates the Cloudflare Pages behaviors the E2E tests depend on, without
 // the workerd runtime (which crashes under CI load in `wrangler pages dev`):
-//   - applies public/_headers rules (most-specific match wins, `*` wildcards)
-//   - applies public/_redirects rules (exact path matches)
+//   - applies public/_headers rules like Cloudflare: every matching rule in
+//     file order, a header set by several rules is combined, `! Name`
+//     detaches a header set by an earlier rule (`*` wildcards)
+//   - applies public/_redirects rules (exact path matches, query kept)
 //   - 308-redirects no-slash paths to their trailing-slash directory index
 //   - serves dist/404.html with status 404 for unknown paths
 //
-// Usage: node scripts/serve-dist.mjs [--port 4321] [--dir dist]
+// Usage: node scripts/serve-dist.mjs [--port 4329] [--dir dist]
 
 import { createServer } from "node:http";
 import { readFile, readdir, stat } from "node:fs/promises";
@@ -17,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
 const portArg = args.indexOf("--port");
-const PORT = portArg !== -1 ? Number(args[portArg + 1]) : 4321;
+const PORT = portArg !== -1 ? Number(args[portArg + 1]) : 4329;
 const dirArg = args.indexOf("--dir");
 const DIST = join(ROOT, dirArg !== -1 ? args[dirArg + 1] : "dist");
 
@@ -44,7 +46,7 @@ const MIME = {
 // --- parse _headers (Cloudflare block syntax) ------------------------------
 
 function parseHeadersFile(raw) {
-  // [{ pattern, regex, literalLength, headers: [k, v][] }]
+  // [{ pattern, regex, set: [k, v][], unset: string[] }]
   const rules = [];
   let current = null;
   for (const line of raw.split(/\r?\n/)) {
@@ -53,18 +55,23 @@ function parseHeadersFile(raw) {
       continue;
     }
     if (/^\s/.test(line)) {
-      const idx = line.indexOf(":");
-      if (idx === -1 || !current) continue;
-      const key = line.slice(0, idx).trim();
-      const value = line.slice(idx + 1).trim();
-      if (key && value) current.headers.push([key, value]);
+      if (!current) continue;
+      const trimmed = line.trim();
+      if (trimmed.startsWith("!")) {
+        current.unset.push(trimmed.slice(1).trim().toLowerCase());
+        continue;
+      }
+      const idx = trimmed.indexOf(":");
+      if (idx === -1) continue;
+      const key = trimmed.slice(0, idx).trim();
+      const value = trimmed.slice(idx + 1).trim();
+      if (key && value) current.set.push([key, value]);
     } else {
       const pattern = line.trim();
       const regex = new RegExp(
         "^" + pattern.split("*").map(escapeRegExp).join(".*") + "$"
       );
-      const literalLength = pattern.replace(/\*.*$/, "").length;
-      current = { pattern, regex, literalLength, headers: [] };
+      current = { pattern, regex, set: [], unset: [] };
       rules.push(current);
     }
   }
@@ -75,14 +82,20 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function matchHeaders(rules, pathname) {
-  let best = null;
+// Cloudflare Pages applies every matching rule in file order: a header set
+// by several rules is combined into one comma-separated value, and `! Name`
+// removes a header that an earlier rule set.
+function applyHeaders(rules, pathname) {
+  const headers = new Map(); // lower-case name -> [name, value]
   for (const rule of rules) {
-    if (rule.regex.test(pathname) && (!best || rule.literalLength > best.literalLength)) {
-      best = rule;
+    if (!rule.regex.test(pathname)) continue;
+    for (const name of rule.unset) headers.delete(name);
+    for (const [key, value] of rule.set) {
+      const prev = headers.get(key.toLowerCase());
+      headers.set(key.toLowerCase(), prev ? [prev[0], `${prev[1]}, ${value}`] : [key, value]);
     }
   }
-  return best;
+  return Object.fromEntries(headers.values());
 }
 
 // --- parse _redirects --------------------------------------------------------
@@ -98,7 +111,8 @@ function parseRedirectsFile(raw) {
     rules.push({
       from: parts[0],
       to: parts[1],
-      status: parts.length > 2 ? Number(parts[2]) || 301 : 301,
+      // Cloudflare's default status is 302.
+      status: parts.length > 2 ? Number(parts[2]) || 302 : 302,
     });
   }
   return rules;
@@ -145,15 +159,13 @@ const server = createServer(async (req, res) => {
 
     const redirect = redirectRules.find((r) => r.from === pathname);
     if (redirect) {
-      send(res, redirect.status, { Location: redirect.to }, "", "text/plain");
+      // Cloudflare keeps the query string unless the target has its own.
+      const location = redirect.to.includes("?") ? redirect.to : redirect.to + url.search;
+      send(res, redirect.status, { Location: location }, "", "text/plain");
       return;
     }
 
-    const headerRule = matchHeaders(headersRules, pathname);
-    const headers = {};
-    if (headerRule) {
-      for (const [k, v] of headerRule.headers) headers[k] = v;
-    }
+    const headers = applyHeaders(headersRules, pathname);
 
     let file = await resolveFile(pathname);
     if (!file) {

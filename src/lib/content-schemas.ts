@@ -15,6 +15,17 @@ const opt = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.optio
 const list = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === "" || value === null ? [] : value), z.array(schema).default([]));
 
+/**
+ * Free text. Sveltia writes strings without quotes, so a field typed as
+ * 1955-06-17 reaches Astro as a YAML timestamp (a Date); give back the text.
+ */
+export function asText(value: unknown): unknown {
+  if (!(value instanceof Date)) return value;
+  const iso = value.toISOString();
+  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso.slice(0, 19).replace("T", " ");
+}
+const text = (schema: z.ZodString = z.string()) => z.preprocess(asText, schema);
+
 /** YAML dates arrive as Date objects or strings; store them as `YYYY-MM-DD`. */
 export const isoDate = z
   .union([z.date(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dato må ha formen ÅÅÅÅ-MM-DD")])
@@ -109,9 +120,9 @@ const PLACE_TYPE_IDS = Object.keys(PLACE_TYPES) as [keyof typeof PLACE_TYPES, ..
 
 const media = <I extends ImageHelper>(image: I) => ({
   image: opt(image() as ReturnType<I>),
-  imageAlt: opt(z.string().min(3)),
-  imageCaption: opt(z.string()),
-  imageCredit: opt(z.string()),
+  imageAlt: opt(text(z.string().min(3))),
+  imageCaption: opt(text()),
+  imageCredit: opt(text()),
 });
 
 /** An image needs a text alternative for screen readers. */
@@ -130,8 +141,8 @@ function requireAlt(data: { image?: unknown; imageAlt?: string }, ctx: z.Refinem
 export const pages = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      title: z.string().min(2),
-      ingress: opt(z.string()),
+      title: text(z.string().min(2)),
+      ingress: opt(text()),
       section: z.enum(SECTIONS),
       kind: z.enum(ABOUT_KINDS).default("side"),
       /** Date an honorary member was appointed. */
@@ -140,8 +151,8 @@ export const pages = <I extends ImageHelper>(image: I) =>
       date: opt(z.union([isoDate, z.string().regex(/^\d{4}(-\d{2})?$/)])),
       order,
       ...media(image),
-      youtube: opt(z.object({ id: z.string().regex(/^[\w-]{11}$/), title: z.string() })),
-      facts: list(z.object({ value: z.string(), label: z.string() })),
+      youtube: opt(z.object({ id: z.string().regex(/^[\w-]{11}$/), title: text() })),
+      facts: list(z.object({ value: text(), label: text() })),
       places: list(slugId),
       wikipedia,
       published,
@@ -151,9 +162,9 @@ export const pages = <I extends ImageHelper>(image: I) =>
 export const news = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      title: z.string().min(2),
+      title: text(z.string().min(2)),
       date: isoDate,
-      ingress: z.string().min(10).max(400),
+      ingress: text(z.string().min(10).max(400)),
       ...media(image),
       places: list(slugId),
       published,
@@ -163,36 +174,43 @@ export const news = <I extends ImageHelper>(image: I) =>
 export const events = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      title: z.string().min(2),
+      title: text(z.string().min(2)),
       date: isoDate,
       endDate: opt(isoDate),
       startTime: opt(clock),
       endTime: opt(clock),
-      location: opt(z.string()),
+      location: opt(text()),
       place: opt(slugId),
-      ingress: opt(z.string().max(400)),
+      ingress: opt(text(z.string().max(400))),
       ...media(image),
       published,
     })
-    .superRefine(requireAlt);
+    .superRefine(requireAlt)
+    .superRefine((data, ctx) => {
+      // An end date before the start would also file the event as past at once.
+      if (data.endDate && data.endDate < data.date) {
+        ctx.addIssue({ code: "custom", path: ["endDate"], message: "Sluttdatoen kan ikke være før startdatoen" });
+      }
+    });
 
 export const photos = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      title: z.string().min(2),
+      title: text(z.string().min(2)),
       image: image() as ReturnType<I>,
-      alt: z.string().min(3),
+      alt: text(z.string().min(3)),
       year: opt(z.number().int().min(1800).max(2100)),
       yearEnd: opt(z.number().int().min(1800).max(2100)),
       approx: z.boolean().default(false),
       /** Set when only the decade is known (otherwise derived from `year`). */
       decade: opt(z.number().int().multipleOf(10)),
       /** Free-text dating shown as is, e.g. «før 1914», «tidlig 1950-tall». */
-      dateText: opt(z.string()),
+      dateText: opt(text()),
       places: list(slugId),
       themes: list(z.enum(THEME_IDS)),
-      photographer: opt(z.string()),
-      source: opt(z.string()),
+      photographer: opt(text()),
+      source: opt(text()),
+      /** Candidates for «Månedens bilde» on the front page. */
       featured: z.boolean().default(false),
       order,
       published,
@@ -205,15 +223,15 @@ export const photos = <I extends ImageHelper>(image: I) =>
 export const places = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      name: z.string().min(2),
-      subtitle: opt(z.string()),
+      name: text(z.string().min(2)),
+      subtitle: opt(text()),
       type: z.enum(PLACE_TYPE_IDS),
       location: opt(point),
       /** Where the coordinate comes from (e.g. Kartverket stedsnavn). */
-      locationSource: opt(z.string()),
+      locationSource: opt(text()),
       showOnMap: z.boolean().default(false),
-      period: opt(z.string()),
-      summary: opt(z.string().max(320)),
+      period: opt(text()),
+      summary: opt(text(z.string().max(320))),
       ...media(image),
       wikipedia,
       order,
@@ -234,12 +252,12 @@ export const timeline = <I extends ImageHelper>(image: I) =>
       yearEnd: opt(z.number().int().min(-10000).max(2100)),
       approx: z.boolean().default(false),
       /** Overrides the generated year label, e.g. «1500-tallet». */
-      label: opt(z.string()),
-      title: z.string().min(2),
+      label: opt(text()),
+      title: text(z.string().min(2)),
       place: opt(slugId),
       link: opt(z.string().regex(/^\//, "Lenken må starte med /")),
       /** Every fact cites where it comes from. */
-      source: z.string().min(3),
+      source: text(z.string().min(3)),
       ...media(image),
       published,
     })
@@ -248,19 +266,19 @@ export const timeline = <I extends ImageHelper>(image: I) =>
 export const productCategories = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      title: z.string().min(2),
-      ingress: z.string().min(10),
+      title: text(z.string().min(2)),
+      ingress: text(z.string().min(10)),
       order,
       ...media(image),
-      offers: list(z.object({ label: z.string(), price: z.number().int().positive() })),
-      orderSubject: opt(z.string()),
+      offers: list(z.object({ label: text(), price: z.number().int().positive() })),
+      orderSubject: opt(text()),
     })
     .superRefine(requireAlt);
 
 export const products = <I extends ImageHelper>(image: I) =>
   z
     .object({
-      name: z.string().min(2),
+      name: text(z.string().min(2)),
       category: slugId,
       /** Whole kroner; leave out for «Pris på forespørsel». */
       price: opt(z.number().int().positive()),
@@ -272,7 +290,7 @@ export const products = <I extends ImageHelper>(image: I) =>
 
 export const reports = () =>
   z.object({
-    title: z.string().min(2),
+    title: text(z.string().min(2)),
     year: z.number().int().min(1924).max(2100),
     meetingDate: opt(isoDate),
     published,

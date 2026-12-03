@@ -14,6 +14,7 @@ const { upcoming, past } = await getEvents();
     title="Hva skjer"
     lead="Arrangementer, kurs og foredrag i regi av historielaget."
     crumbs={crumbs({ label: "Aktuelt", href: routes.current() })}
+    tone="fjord"
   />
   <div class="wrap grid gap-16 pb-16">
     <section aria-labelledby="kommende">
@@ -25,7 +26,7 @@ const { upcoming, past } = await getEvents();
           </ul>
         )
       }
-      <p id="ingen-kommende" hidden={upcoming.length > 0} class="lead rounded-sm bg-paper-sunk p-6 text-ink sm:p-8">
+      <p id="ingen-kommende" hidden={upcoming.length > 0} class="lead rounded-sm bg-paper-sunk p-6 text-ink sm:p-8" data-pagefind-ignore>
         Ingen kommende arrangementer akkurat nå. Følg med her!
       </p>
     </section>

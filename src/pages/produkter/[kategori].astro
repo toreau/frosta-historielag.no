@@ -45,8 +45,8 @@ const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? 
                 {category.data.offers.map((offer) => (
                   <li>
                     <a class="offer" href={`mailto:${site.email}?subject=${encodeURIComponent(`Bestilling: ${offer.label}`)}`}>
-                      <span class="font-medium">{offer.label}</span>
-                      <span class="offer-price">{formatPrice(offer.price)}</span>
+                      <span class="font-medium">{offer.label}</span>{" "}
+                      <span class="offer-price">{formatPrice(offer.price)}</span>{" "}
                       <span class="offer-cta">Bestill</span>
                     </a>
                   </li>
@@ -59,9 +59,13 @@ const subject = encodeURIComponent(`Bestilling: ${category.data.orderSubject ?? 
     }
     {
       products.length > 0 ? (
-        <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {products.map((product) => <ProductCard product={product} />)}
-        </ul>
+        <section aria-labelledby="produktene">
+          {/* The cards' names are h3s: keep the outline from jumping h1 → h3. */}
+          <h2 id="produktene" class="sr-only">Produktene</h2>
+          <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {products.map((product, i) => <ProductCard product={product} eager={i < 4} />)}
+          </ul>
+        </section>
       ) : (
         <p><a class="btn btn-primary" href={`mailto:${site.email}?subject=${subject}`}>Bestill på e-post</a></p>
       )
