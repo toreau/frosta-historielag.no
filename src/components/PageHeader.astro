@@ -12,6 +12,7 @@
 import Breadcrumbs from "./Breadcrumbs.astro";
 import type { Crumb } from "../lib/routes";
 import { jsonLd } from "../lib/jsonld";
+import { titleFitClass } from "../lib/title-fit";
 
 export type Tone = "night" | "soot" | "fjord" | "brick" | "ochre" | "sunk";
 
@@ -50,14 +51,16 @@ const hasAside = Boolean(lead || meta || extra);
 // Layout: «bleed» (text left, photo to the window edge), «split» (text left,
 // visual right), «side» (title left, ingress right) or «stack» (articles).
 const layout = hasVisual ? (bleed ? "bleed" : "split") : wide && hasAside ? "side" : "stack";
-const titleClass = ["max-w-[22ch]", tone && "text-[clamp(2.75rem,1.6rem+4vw,5.25rem)] leading-[0.98]"];
+// Never split a word: a title with a wide word gets a .fit-NN class that caps
+// its size by the width of its column (an @container), see src/lib/title-fit.ts.
+const titleClass = ["max-w-[22ch]", tone && "title-tone", titleFitClass(title)];
 ---
 
 <div class:list={[tone && TONE_CLASS[tone], tone && "mb-12 sm:mb-16"]}>
   {
     layout === "bleed" ? (
       <div class="bleed">
-        <div class="bleed-text min-w-0 pt-8 pb-10 sm:pt-12 sm:pb-14 lg:pr-12 lg:pb-16">
+        <div class="bleed-text @container min-w-0 pt-8 pb-10 sm:pt-12 sm:pb-14 lg:pr-12 lg:pb-16">
           {trail.length > 0 && <Breadcrumbs trail={trail} />}
           {kicker && <p class="kicker mb-3">{kicker}</p>}
           <h1 class:list={titleClass}>{title}</h1>
@@ -78,7 +81,7 @@ const titleClass = ["max-w-[22ch]", tone && "text-[clamp(2.75rem,1.6rem+4vw,5.25
       >
         <div
           class:list={[
-            "min-w-0",
+            "@container min-w-0",
             layout === "split" && "lg:col-span-6",
             layout === "side" && "lg:col-span-7",
             layout === "stack" && "lg:col-span-12",

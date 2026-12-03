@@ -82,4 +82,6 @@ Teksten er ikke endret; dette må laget avgjøre.
 - [ ] **Tynne stedssider:** 11 av 17 steder har bare én setning. Frosta kirke har intet bilde, men bildearkivet har
       «Frosta kirke før og nå».
 - [ ] **Produkter:** årboka «Frosta Før og No (2023)» ligger under «Div. bøker», mens kategorien «Årbok» er tom.
+- [ ] **Overskrifter med store bokstaver** i Årsmelding 2025 (f.eks. «KULTURMINNEDAGENE») får ikke plass på de
+      minste mobilene og brytes midt i ordet. Skriv dem med vanlig skrift.
 - [ ] **Gammel nyhet:** «100-årsjubileum» (`/aktuelt/100-arsjubileum/`) sier fortsatt «programmet kommer».
