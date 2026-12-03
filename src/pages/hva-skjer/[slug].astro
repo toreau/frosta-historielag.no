@@ -34,11 +34,11 @@ const time = startTime ? `kl. ${startTime}${endTime ? `–${endTime}` : ""}` : u
   <article class="wrap-narrow grid gap-10 pb-16">
     <div class="flex flex-wrap items-start gap-6 bg-paper-sunk p-5" data-event-end={endDate ?? date}>
       <DateLeaf date={date} />
-      <dl class="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt class="meta pt-0.5">Når</dt>
+      <dl class="grid flex-1 grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
+        <dt class="meta">Når</dt>
         <dd>{when}{time && `, ${time}`}</dd>
-        {location && (<><dt class="meta pt-0.5">Hvor</dt><dd>{location}</dd></>)}
-        {placeName && (<><dt class="meta pt-0.5">Sted</dt><dd><a class="link" href={routes.place(place!)}>{placeName}</a></dd></>)}
+        {location && (<><dt class="meta">Hvor</dt><dd>{location}</dd></>)}
+        {placeName && (<><dt class="meta">Sted</dt><dd><a class="link" href={routes.place(place!)}>{placeName}</a></dd></>)}
       </dl>
       <a class="btn btn-ghost" href={routes.eventCalendar(event.id)} download>
         <Icon name="calendar" size={18} /> Legg til i kalender
