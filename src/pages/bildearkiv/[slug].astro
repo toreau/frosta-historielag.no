@@ -1,8 +1,13 @@
 ---
+/**
+ * One photo. The picture gets the whole width on a darkroom band, shown up to
+ * twice its scanned size (most scans are ~500 px wide), with the previous and
+ * next photo right below it; the facts and the call for information follow.
+ */
 import { render } from "astro:content";
+import { Image } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
 import PageHeader from "../../components/PageHeader.astro";
-import ArchivePhoto from "../../components/ArchivePhoto.astro";
 import PhotoTile from "../../components/PhotoTile.astro";
 import Icon from "../../components/ui/Icon.astro";
 import site from "../../data/site.json";
@@ -29,35 +34,63 @@ const related = photos
   .filter((p) => p.id !== photo.id && (p.data.places.some((id) => places.includes(id)) || (decade && p.data.decade === decade)))
   .slice(0, 4);
 const subject = encodeURIComponent(`Bildearkivet: ${title}`);
+// Display size: up to twice the scan, at most 1100 px wide (the CSS also keeps
+// it inside the window and under 78 % of its height).
+const shownWidth = Math.min(image.width * 2, 1100);
+const shownHeight = Math.round((shownWidth / image.width) * image.height);
 ---
 
 <Layout title={title} description={`${alt}. Fra bildearkivet til ${site.name}.`} image={image} searchType="Foto">
   <PageHeader title={title} kicker="Bildearkiv" crumbs={crumbs({ label: "Bildearkiv", href: routes.photos() })} />
-  <div class="wrap grid gap-10 pb-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
-    <ArchivePhoto src={image} alt={alt} transition={photo.id} priority sizes="(min-width: 1024px) 760px, 100vw" />
-    <div class="grid content-start gap-8">
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5">
-        {dating && (<><dt class="meta pt-0.5">Datering</dt><dd>{decade ? <a class="link" href={routes.photosByDecade(decade)}>{dating}</a> : dating}</dd></>)}
-        {knownPlaces.length > 0 && (<><dt class="meta pt-0.5">Sted</dt><dd>{knownPlaces.map((id, i) => (<>{i > 0 && ", "}<a class="link" href={routes.place(id)}>{placeNames.get(id)}</a></>))}</dd></>)}
-        {themes.length > 0 && (<><dt class="meta pt-0.5">Tema</dt><dd>{themes.map((t, i) => (<>{i > 0 && ", "}<a class="link" href={routes.photosByTheme(t)}>{THEMES[t]}</a></>))}</dd></>)}
-        {photographer && (<><dt class="meta pt-0.5">Fotograf</dt><dd>{photographer}</dd></>)}
-        {source && (<><dt class="meta pt-0.5">Kilde</dt><dd>{source}</dd></>)}
-      </dl>
-      {photo.body?.trim() && <div class="prose text-base"><Content /></div>}
-      <p class="rounded-sm border border-rule p-4 text-small">
-        <strong class="font-semibold">Vet du mer om bildet?</strong> Kjenner du igjen personer, sted eller årstall, vil vi gjerne høre fra deg.
-        <a class="link mt-2 inline-flex items-center gap-1.5" href={`mailto:${site.email}?subject=${subject}`}><Icon name="mail" size={16} /> Send oss en e-post</a>
-      </p>
+
+  <div class="band-soot">
+    <div class="wrap grid justify-items-center gap-6 py-6 sm:py-10">
+      <Image
+        src={image}
+        alt={alt}
+        width={shownWidth}
+        height={shownHeight}
+        sizes={`(min-width: ${shownWidth}px) ${shownWidth}px, 100vw`}
+        fit="contain"
+        priority
+        class="photo-full"
+        data-vt={`photo-${photo.id}`}
+      />
       {
         nav && (
-          <nav aria-label="Bla i bildearkivet" class="flex justify-between gap-4 text-small">
-            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.prev.id)} rel="prev"><Icon name="arrow-left" size={16} /> Forrige bilde</a>
-            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.next.id)} rel="next">Neste bilde <Icon name="arrow" size={16} /></a>
+          <nav aria-label="Bla i bildearkivet" class="flex w-full max-w-[1100px] justify-between gap-4 text-small">
+            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.prev.id)} rel="prev">
+              <Icon name="arrow-left" size={16} /> Forrige bilde
+            </a>
+            <a class="link inline-flex items-center gap-1.5" href={routes.photo(nav.next.id)} rel="next">
+              Neste bilde <Icon name="arrow" size={16} />
+            </a>
           </nav>
         )
       }
     </div>
   </div>
+
+  <div class="wrap grid gap-10 py-10 sm:py-14 lg:grid-cols-12 lg:gap-16">
+    <div class="grid content-start gap-8 lg:col-span-7">
+      <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-3 text-lg">
+        {dating && (<><dt class="meta">Datering</dt><dd>{decade ? <a class="link" href={routes.photosByDecade(decade)}>{dating}</a> : dating}</dd></>)}
+        {knownPlaces.length > 0 && (<><dt class="meta">Sted</dt><dd>{knownPlaces.map((id, i) => (<>{i > 0 && ", "}<a class="link" href={routes.place(id)}>{placeNames.get(id)}</a></>))}</dd></>)}
+        {themes.length > 0 && (<><dt class="meta">Tema</dt><dd>{themes.map((t, i) => (<>{i > 0 && ", "}<a class="link" href={routes.photosByTheme(t)}>{THEMES[t]}</a></>))}</dd></>)}
+        {photographer && (<><dt class="meta">Fotograf</dt><dd>{photographer}</dd></>)}
+        {source && (<><dt class="meta">Kilde</dt><dd>{source}</dd></>)}
+      </dl>
+      {photo.body?.trim() && <div class="prose"><Content /></div>}
+    </div>
+    <aside class="self-start rounded-sm bg-paper-sunk p-6 sm:p-7 lg:col-span-5">
+      <h2 class="kicker">Vet du mer om bildet?</h2>
+      <p class="mt-2">Kjenner du igjen personer, sted eller årstall, vil vi gjerne høre fra deg.</p>
+      <p class="mt-4">
+        <a class="btn btn-ghost" href={`mailto:${site.email}?subject=${subject}`}><Icon name="mail" size={18} /> Send oss en e-post</a>
+      </p>
+    </aside>
+  </div>
+
   {
     related.length > 0 && (
       <section class="wrap section pt-0" aria-labelledby="relaterte">

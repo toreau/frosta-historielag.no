@@ -58,13 +58,13 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
       <WikipediaArticle url={wikipedia} class="mt-12" />
     </div>
     <aside class="grid content-start gap-8 lg:sticky lg:top-8 lg:self-start">
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt class="meta pt-0.5">Type</dt>
+      <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
+        <dt class="meta">Type</dt>
         <dd>{PLACE_TYPES[type]}</dd>
         {
           period && (
             <>
-              <dt class="meta pt-0.5">Periode</dt>
+              <dt class="meta">Periode</dt>
               <dd>{period}</dd>
             </>
           )

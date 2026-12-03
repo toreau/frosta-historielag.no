@@ -669,6 +669,15 @@
     color: rgb(244 239 230 / 0.82);
   }
 
+  /* ---------- A photo page's picture: large, but inside the window ----------
+     The width and height attributes carry the display size (up to twice the
+     scan); max-width/max-height keep it in view and object-fit keeps its
+     proportions when the height limit applies. */
+  img.photo-full {
+    max-height: 78vh;
+    object-fit: contain;
+  }
+
   /* ---------- Big picture at the edge of a band (hero, hub headers) ---------- */
 
   .edge-photo {
