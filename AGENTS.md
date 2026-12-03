@@ -100,6 +100,10 @@ are under 500 px: a photo page shows the scan at up to 2× (max 1100 px, `widths
 `srcset` offers it), `ArchivePhoto` fills its column, and upright covers fill their panel's height; nothing else
 enlarges a picture, and share images under 600 px fall back to `og-default.png`.
 
+**Titles never split a word.** `PageHeader` gives a title whose widest word would not fit at full size a `.fit-NN`
+class (`src/lib/title-fit.ts`, measured Newsreader widths): its font is capped by the width of its column (an
+`@container`). Headings only break words as a last resort below 40rem, and nothing hyphenates automatically.
+
 **No decorative rules.** Separate with space, size and colour (bands, `bg-paper-sunk` panels), not lines over headings,
 cards or list items; thin rules are kept only between table rows, under the site header, in the mobile menu and on the
 timeline.

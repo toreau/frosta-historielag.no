@@ -122,7 +122,7 @@ const label = (e: CollectionEntry<"timeline">) => timelineLabel(e.data);
 
   @media (width >= 40rem) {
     .tl {
-      --year: 9rem;
+      --year: 10rem; /* room for a span such as «1752–1816» on one line */
       --gap: 2.5rem;
       margin-left: 0;
       border-left: 0;

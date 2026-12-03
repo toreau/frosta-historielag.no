@@ -192,14 +192,17 @@
     font-optical-sizing: auto;
     letter-spacing: -0.012em;
     text-wrap: balance;
-    /* Norwegian compounds («Jubileumsmarkeringen») are wider than a phone at
-       title sizes; `anywhere` also lets grid and flex items shrink. */
-    overflow-wrap: anywhere;
   }
 
+  /* Page titles shrink to fit their longest word (.fit-* below), so no word
+     is split. Only as a last resort, on phones, does a word that still
+     doesn't fit break rather than widen the page. */
   @media (width < 40rem) {
-    h1 {
-      hyphens: auto;
+    h1,
+    h2,
+    h3,
+    h4 {
+      overflow-wrap: anywhere;
     }
   }
 
@@ -423,6 +426,32 @@
     font-weight: 400;
     color: var(--color-rust);
   }
+
+  /* ---------- Page titles that fit ----------
+     A title is never split inside a word. PageHeader adds .fit-NN when its
+     widest word is NN/10 em wide (src/lib/title-fit.ts): the font may then
+     grow to at most 1000/NN cqi of the title's column (an @container), so
+     «Slektsgransking» or «Jubileumsmarkeringen» stays whole in a half-width
+     column and on a phone. */
+  .title-tone {
+    --title-size: clamp(2.75rem, 1.6rem + 4vw, 5.25rem);
+    font-size: var(--title-size);
+    line-height: 0.98;
+  }
+
+  .fit-60 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 16.67cqi)); }
+  .fit-65 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 15.38cqi)); }
+  .fit-70 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 14.28cqi)); }
+  .fit-75 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 13.33cqi)); }
+  .fit-80 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 12.5cqi)); }
+  .fit-85 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 11.76cqi)); }
+  .fit-90 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 11.11cqi)); }
+  .fit-95 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 10.52cqi)); }
+  .fit-100 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 10cqi)); }
+  .fit-105 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 9.52cqi)); }
+  .fit-110 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 9.09cqi)); }
+  .fit-115 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 8.69cqi)); }
+  .fit-120 { font-size: max(1.5rem, min(var(--title-size, var(--text-h1)), 8.33cqi)); }
 
   .link {
     text-decoration-line: underline;
