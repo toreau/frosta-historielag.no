@@ -1,6 +1,6 @@
 ---
-import { Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
+import CategoryCover from "./CategoryCover.astro";
 import site from "../data/site.json";
 import { formatPrice } from "../lib/format";
 
@@ -15,17 +15,9 @@ const { Content } = await render(product);
 ---
 
 <li id={`produkt-${product.id}`} class="flex scroll-mt-24 flex-col">
-  {
-    image && (
-      // Fixed-height box: reserves the space before the (lazy) image loads, so
-      // the page doesn't jump (and #produkt- links land on the right card).
-      <div class="mb-4 flex h-64 items-end">
-        <div class="print">
-          <Image src={image} alt={imageAlt ?? ""} width={240} class="max-h-56 w-auto" />
-        </div>
-      </div>
-    )
-  }
+  {/* Same-size panel for every product: the row lines up, and the space is
+      reserved before the (lazy) image loads, so #produkt- links land right. */}
+  <CategoryCover title={name} image={image} alt={imageAlt} width={320} class="mb-4" />
   <h3 class="text-h3">{name}</h3>
   {
     hasBody && (

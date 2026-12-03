@@ -12,9 +12,12 @@ import { WIKIPEDIA_LICENSE, historyUrl, lookupArticle, type WikipediaCache } fro
 interface Props {
   url?: string;
   class?: string;
+  /** Full page width: the text runs in two columns on wide screens. */
+  wide?: boolean;
 }
 
-const { url, class: className } = Astro.props;
+const { url, class: className, wide = false } = Astro.props;
+const columns = wide && "lg:max-w-none lg:columns-2 lg:gap-14";
 const article = lookupArticle(cache as WikipediaCache, url);
 const lang = article?.lang === "nn" ? "nn" : "nb";
 const headingTag = (level: number) => (level <= 2 ? "h3" : level === 3 ? "h4" : "h5");
@@ -24,15 +27,15 @@ const listy = (paragraphs: string[], i: number) => /[,:]$/.test(paragraphs[i]) |
 
 {
   article && (
-    <section class:list={["bg-paper-sunk p-6 sm:p-8", className]} aria-labelledby="fra-wikipedia" data-pagefind-ignore="all">
+    <section class:list={["rounded-sm bg-paper-sunk p-6 sm:p-8", wide && "lg:p-12", className]} aria-labelledby="fra-wikipedia" data-pagefind-ignore="all">
       <p class="kicker">Fra Wikipedia</p>
       <h2 id="fra-wikipedia" class="mt-2 text-h2">
         {article.title}
         {article.section && <span class="text-ink-soft"> · {article.section}</span>}
       </h2>
       {article.lead.length > 0 && (
-        <div class="prose prose-compact mt-5" lang={lang}>
-          {article.lead.map((text) => <p>{text}</p>)}
+        <div class:list={["prose prose-compact mt-5", columns]} lang={lang}>
+          {article.lead.map((text) => <p class="break-inside-avoid-column">{text}</p>)}
         </div>
       )}
       {article.sections.length > 0 && (
@@ -41,7 +44,7 @@ const listy = (paragraphs: string[], i: number) => /[,:]$/.test(paragraphs[i]) |
             <span class="wiki-closed">Les resten av artikkelen</span>
             <span class="wiki-open">Vis mindre</span>
           </summary>
-          <div class="prose prose-compact mt-4" lang={lang}>
+          <div class:list={["prose prose-compact mt-4 [&_:is(h3,h4,h5)]:break-after-avoid", columns]} lang={lang}>
             {article.sections.map((section) => {
               const Heading = headingTag(section.level);
               return (

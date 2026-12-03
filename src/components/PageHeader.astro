@@ -2,9 +2,18 @@
 /**
  * Page masthead: breadcrumbs, kicker, title and ingress. Emits the
  * BreadcrumbList structured data for the same trail.
+ *
+ * On wide screens the title takes the left of the page and the ingress the
+ * right, so the header uses the width instead of leaving half of it empty.
+ * Hub pages pass a `tone` (their section colour, as on the front page) and a
+ * picture in the `visual` slot, shown beside the text; with `bleed` the
+ * picture (an .edge-photo) runs to the right edge of the window.
  */
+import Breadcrumbs from "./Breadcrumbs.astro";
 import type { Crumb } from "../lib/routes";
 import { jsonLd } from "../lib/jsonld";
+
+export type Tone = "night" | "soot" | "fjord" | "brick" | "ochre" | "sunk";
 
 interface Props {
   title: string;
@@ -14,39 +23,93 @@ interface Props {
   meta?: string;
   /** Narrow (article) or wide (listing) measure. */
   width?: "narrow" | "wide";
+  /** Section colour band for hub pages. */
+  tone?: Tone;
+  /** The visual is a photo running to the right edge of the window (use .edge-photo). */
+  bleed?: boolean;
 }
 
-const { title, kicker, lead, crumbs = [], meta, width = "wide" } = Astro.props;
+const TONE_CLASS: Record<Tone, string> = {
+  night: "band-night",
+  soot: "band-soot",
+  fjord: "band-fjord",
+  brick: "band-brick",
+  ochre: "band-ochre",
+  sunk: "bg-paper-sunk",
+};
+
+const { title, kicker, lead, crumbs = [], meta, width = "wide", tone, bleed = false } = Astro.props;
 const site = Astro.site!;
 const trail = crumbs.length ? [...crumbs, { label: title, href: Astro.url.pathname }] : [];
+const wide = width === "wide";
+// Rendered up front: a slot filled by a false condition renders empty.
+const visual = Astro.slots.has("visual") ? (await Astro.slots.render("visual")).trim() : "";
+const extra = Astro.slots.has("default") ? (await Astro.slots.render("default")).trim() : "";
+const hasVisual = wide && visual !== "";
+const hasAside = Boolean(lead || meta || extra);
+// Layout: «bleed» (text left, photo to the window edge), «split» (text left,
+// visual right), «side» (title left, ingress right) or «stack» (articles).
+const layout = hasVisual ? (bleed ? "bleed" : "split") : wide && hasAside ? "side" : "stack";
+const titleClass = ["max-w-[22ch]", tone && "text-[clamp(2.75rem,1.6rem+4vw,5.25rem)] leading-[0.98]"];
 ---
 
-<div class:list={["pt-8 pb-8 sm:pt-12 sm:pb-10", width === "narrow" ? "wrap-narrow" : "wrap"]}>
+<div class:list={[tone && TONE_CLASS[tone], tone && "mb-12 sm:mb-16"]}>
   {
-    trail.length > 0 && (
-      <nav aria-label="Brødsmuler" class="mb-6">
-        <ol class="meta flex flex-wrap items-center gap-x-2 gap-y-1">
-          {trail.map((crumb, i) => (
-            <li class="flex items-center gap-2">
-              {i > 0 && <span aria-hidden="true">/</span>}
-              {i < trail.length - 1 ? (
-                <a href={crumb.href} class="link">
-                  {crumb.label}
-                </a>
-              ) : (
-                <span aria-current="page">{crumb.label}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+    layout === "bleed" ? (
+      <div class="bleed">
+        <div class="bleed-text min-w-0 pt-8 pb-10 sm:pt-12 sm:pb-14 lg:pr-12 lg:pb-16">
+          {trail.length > 0 && <Breadcrumbs trail={trail} />}
+          {kicker && <p class="kicker mb-3">{kicker}</p>}
+          <h1 class:list={titleClass}>{title}</h1>
+          {lead && <p class="lead mt-5 max-w-[46ch]">{lead}</p>}
+          {meta && <p class="meta mt-5">{meta}</p>}
+          <Fragment set:html={extra} />
+        </div>
+        <Fragment set:html={visual} />
+      </div>
+    ) : (
+      <div
+        class:list={[
+          wide ? "wrap" : "wrap-narrow",
+          "grid gap-x-12 gap-y-6 pt-8 sm:pt-12",
+          tone ? "pb-12 sm:pb-16" : "pb-8 sm:pb-10",
+          wide && "lg:grid-cols-12 lg:gap-x-16",
+        ]}
+      >
+        <div
+          class:list={[
+            "min-w-0",
+            layout === "split" && "lg:col-span-6",
+            layout === "side" && "lg:col-span-7",
+            layout === "stack" && "lg:col-span-12",
+          ]}
+        >
+          {trail.length > 0 && <Breadcrumbs trail={trail} />}
+          {kicker && <p class="kicker mb-3">{kicker}</p>}
+          <h1 class:list={titleClass}>{title}</h1>
+          {layout !== "side" && hasAside && (
+            <div class="mt-5">
+              {lead && <p class="lead max-w-[46ch]">{lead}</p>}
+              {meta && <p class="meta mt-5">{meta}</p>}
+              <Fragment set:html={extra} />
+            </div>
+          )}
+        </div>
+        {layout === "side" && (
+          <div class="min-w-0 lg:col-span-5 lg:self-end lg:pb-1.5">
+            {lead && <p class="lead max-w-[46ch]">{lead}</p>}
+            {meta && <p class="meta mt-5">{meta}</p>}
+            <Fragment set:html={extra} />
+          </div>
+        )}
+        {layout === "split" && (
+          <div class="min-w-0 lg:col-span-6 lg:self-end">
+            <Fragment set:html={visual} />
+          </div>
+        )}
+      </div>
     )
   }
-  {kicker && <p class="kicker mb-3">{kicker}</p>}
-  <h1 class="max-w-[22ch]">{title}</h1>
-  {lead && <p class="lead mt-5 max-w-[46ch]">{lead}</p>}
-  {meta && <p class="meta mt-5">{meta}</p>}
-  <slot />
 </div>
 
 {

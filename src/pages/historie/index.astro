@@ -12,33 +12,54 @@ import { crumbs, routes } from "../../lib/routes";
 
 const page = await getLanding("historie");
 const { Content } = await render(page);
-const places = (await getPlaces()).filter((p) => p.data.showOnMap && p.data.location);
+const allPlaces = await getPlaces();
+const places = allPlaces.filter((p) => p.data.showOnMap && p.data.location);
 const mainPlaces = places.filter((p) => p.data.type === "kulturminne" || p.data.type === "kirke");
+// The header picture: the monastery ruin on Tautra, or another place with a photo.
+const headerPlace =
+  ["tautra-kloster", "logtun-kirke", "tinghaugen"]
+    .map((id) => allPlaces.find((p) => p.id === id && p.data.image))
+    .find((p) => p !== undefined) ?? allPlaces.find((p) => p.data.image);
 const timeline = await getTimeline();
 const teaser = timeline.filter((_, i) => i % 4 === 0).slice(0, 6);
 const articles = await getPagesInSection("historie");
 ---
 
 <Layout title={page.data.title} description={page.data.ingress} searchType="Side">
-  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} />
-  <div class="wrap">
-    <div class="prose"><Content /></div>
-  </div>
+  <PageHeader title={page.data.title} lead={page.data.ingress} crumbs={crumbs()} tone="night" bleed={Boolean(headerPlace)}>
+    <div class="mt-5 max-w-[52ch] text-ink-soft [&_p+p]:mt-2"><Content /></div>
+    {
+      headerPlace?.data.image && (
+        <figure slot="visual" class="edge-photo bleed-media">
+          <Image src={headerPlace.data.image} alt={headerPlace.data.imageAlt ?? ""} sizes="(min-width: 1024px) 50vw, 100vw" priority />
+          <figcaption class="overlay-caption sm:px-6 sm:pb-5">
+            <a class="link" href={routes.place(headerPlace.id)}>{headerPlace.data.name}</a>
+          </figcaption>
+        </figure>
+      )
+    }
+  </PageHeader>
 
-  <section class="wrap section" aria-labelledby="steder">
+  <section class="wrap pb-16 sm:pb-20" aria-labelledby="steder">
     <SectionHead id="steder" title="Historiske steder" href={routes.places()} linkText="Alle steder og kartet" />
-    <div class="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
       <FrostaMap
         places={places.map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }))}
         hrefFor={(id) => routes.place(id)}
+        class="lg:sticky lg:top-8 lg:self-start"
       />
-      <ul class="grid gap-6 sm:grid-cols-2">
+      <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2">
         {
           mainPlaces.map((place) => (
-            <li class="card">
+            <li class="card group">
               {place.data.image && (
-                <div class="print mb-3">
-                  <Image src={place.data.image} alt={place.data.imageAlt ?? ""} width={480} class="aspect-[3/2] object-cover" />
+                <div class="mb-4 aspect-[3/2] overflow-hidden rounded-sm bg-paper-sunk">
+                  <Image
+                    src={place.data.image}
+                    alt={place.data.imageAlt ?? ""}
+                    width={560}
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none"
+                  />
                 </div>
               )}
               {place.data.period && <p class="meta">{place.data.period}</p>}
@@ -56,12 +77,14 @@ const articles = await getPagesInSection("historie");
   <section class="bg-paper-sunk" aria-labelledby="tidslinje">
     <div class="wrap section">
       <SectionHead id="tidslinje" title="Tidslinje" href={routes.timeline()} linkText="Hele tidslinjen" />
-      <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ol class="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {
           teaser.map((entry) => (
             <li>
-              <p class="font-serif text-2xl text-rust tabular-nums">{entry.data.label ?? yearLabel(entry.data.year, entry.data.approx)}</p>
-              <p class="mt-1 font-medium">
+              <p class="font-serif text-4xl leading-none font-medium text-rust tabular-nums">
+                {entry.data.label ?? yearLabel(entry.data.year, entry.data.approx)}
+              </p>
+              <p class="mt-2 text-lg leading-snug font-medium">
                 <a class="link" href={`${routes.timeline()}#${entry.id}`}>{entry.data.title}</a>
               </p>
             </li>
@@ -73,15 +96,16 @@ const articles = await getPagesInSection("historie");
 
   <section class="wrap section" aria-labelledby="artikler">
     <SectionHead id="artikler" title="Kilder og artikler" />
-    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {
         articles.map((article) => (
-          <li class="card">
+          <li class="card flex flex-col rounded-sm bg-paper-raised p-6 sm:p-7">
             {article.data.date && <p class="meta">{article.data.date}</p>}
             <h3 class="mt-1 text-h3">
               <a href={routes.article(article.id)}>{article.data.title}</a>
             </h3>
-            {article.data.ingress && <p class="mt-2 text-small text-ink-soft">{article.data.ingress}</p>}
+            {article.data.ingress && <p class="mt-2 text-ink-soft">{article.data.ingress}</p>}
+            <p class="more mt-auto pt-5" aria-hidden="true">Les</p>
           </li>
         ))
       }
@@ -91,7 +115,7 @@ const articles = await getPagesInSection("historie");
   {
     page.data.wikipedia && (
       <div class="wrap pb-16">
-        <WikipediaArticle url={page.data.wikipedia} />
+        <WikipediaArticle url={page.data.wikipedia} wide />
       </div>
     )
   }

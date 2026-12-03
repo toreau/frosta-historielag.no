@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import Layout from "../../../layouts/Layout.astro";
 import PageHeader from "../../../components/PageHeader.astro";
 import FrostaMap from "../../../components/FrostaMap.astro";
@@ -23,7 +24,7 @@ const others = places.filter((p) => !onMap.includes(p));
     lead="Fra helleristningene ved Evenhus til Frostatinget og klosteret på Tautra."
     crumbs={crumbs({ label: "Historie", href: routes.history() })}
   />
-  <div class="wrap grid gap-12 pb-16 lg:grid-cols-[1.4fr_1fr]">
+  <div class="wrap grid gap-12 pb-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
     <FrostaMap
       places={onMap.map((p) => ({ id: p.id, name: p.data.name, lat: p.data.location!.lat, lon: p.data.location!.lon }))}
       hrefFor={(id) => `#sted-${id}`}
@@ -38,7 +39,7 @@ const others = places.filter((p) => !onMap.includes(p));
               <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rust font-sans text-sm font-bold text-paper-raised" aria-hidden="true">
                 {i + 1}
               </span>
-              <div>
+              <div class="min-w-0 flex-1">
                 <p class="meta">{[PLACE_TYPES[place.data.type], place.data.period].filter(Boolean).join(" · ")}</p>
                 <h3 class="mt-1 text-h3">
                   <a href={routes.place(place.id)}>{place.data.name}</a>
@@ -50,6 +51,9 @@ const others = places.filter((p) => !onMap.includes(p));
                   </a>
                 </p>
               </div>
+              {place.data.image && (
+                <Image src={place.data.image} alt="" width={240} class="hidden h-24 w-32 shrink-0 rounded-sm object-cover sm:block" />
+              )}
             </li>
           ))
         }

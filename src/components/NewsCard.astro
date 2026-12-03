@@ -1,4 +1,8 @@
 ---
+/**
+ * A news item. `list` is a row with a thumbnail (news page); `card` is a
+ * panel led by its date, made to sit in a grid of equal cards.
+ */
 import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import { routes } from "../lib/routes";
@@ -8,22 +12,42 @@ interface Props {
   item: CollectionEntry<"news">;
   headingLevel?: "h2" | "h3";
   showImage?: boolean;
+  variant?: "list" | "card";
 }
-const { item, headingLevel: Heading = "h3", showImage = true } = Astro.props;
+const { item, headingLevel: Heading = "h3", showImage = true, variant = "list" } = Astro.props;
 const { title, date, ingress, image, imageAlt } = item.data;
 ---
 
-<article class="card grid gap-4 sm:grid-cols-[1fr_auto]">
-  <div>
-    <p class="meta"><time datetime={date}>{formatDate(date)}</time></p>
-    <Heading class="mt-2 text-h3"><a href={routes.newsItem(item.id)}>{title}</a></Heading>
-    <p class="mt-2 text-ink-soft">{ingress}</p>
-  </div>
-  {
-    showImage && image && (
-      <div class="print w-28 self-start sm:w-36">
-        <Image src={image} alt={imageAlt ?? ""} width={288} class="aspect-[4/3] object-cover" />
+{
+  variant === "card" ? (
+    <article class="card flex flex-col rounded-sm bg-paper-sunk p-6 sm:p-7">
+      <p class="font-serif text-lg text-rust">
+        <time datetime={date}>{formatDate(date)}</time>
+      </p>
+      <Heading class="mt-3 text-h3">
+        <a href={routes.newsItem(item.id)}>{title}</a>
+      </Heading>
+      <p class="mt-3 text-ink-soft">{ingress}</p>
+      <p class="more mt-auto pt-6" aria-hidden="true">
+        Les mer
+      </p>
+    </article>
+  ) : (
+    <article class="card grid gap-4 sm:grid-cols-[1fr_auto]">
+      <div>
+        <p class="meta">
+          <time datetime={date}>{formatDate(date)}</time>
+        </p>
+        <Heading class="mt-2 text-h3">
+          <a href={routes.newsItem(item.id)}>{title}</a>
+        </Heading>
+        <p class="mt-2 text-ink-soft">{ingress}</p>
       </div>
-    )
-  }
-</article>
+      {showImage && image && (
+        <div class="print w-28 self-start sm:w-36">
+          <Image src={image} alt={imageAlt ?? ""} width={288} class="aspect-[4/3] object-cover" />
+        </div>
+      )}
+    </article>
+  )
+}

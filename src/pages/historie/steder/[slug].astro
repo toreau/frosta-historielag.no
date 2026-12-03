@@ -6,6 +6,7 @@ import ArchivePhoto from "../../../components/ArchivePhoto.astro";
 import PhotoTile from "../../../components/PhotoTile.astro";
 import SectionHead from "../../../components/SectionHead.astro";
 import WikipediaArticle from "../../../components/WikipediaArticle.astro";
+import FrostaMap from "../../../components/FrostaMap.astro";
 import wikipediaCache from "../../../data/wikipedia.json";
 import { lookupArticle, type WikipediaCache } from "../../../lib/wikipedia";
 import Icon from "../../../components/ui/Icon.astro";
@@ -56,7 +57,7 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
       }
       <WikipediaArticle url={wikipedia} class="mt-12" />
     </div>
-    <aside class="grid content-start gap-8">
+    <aside class="grid content-start gap-8 lg:sticky lg:top-8 lg:self-start">
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt class="meta pt-0.5">Type</dt>
         <dd>{PLACE_TYPES[type]}</dd>
@@ -69,6 +70,15 @@ const events = (await getTimeline()).filter((t) => t.data.place === place.id);
           )
         }
       </dl>
+      {
+        location && (
+          <FrostaMap
+            places={[{ id: place.id, name, lat: location.lat, lon: location.lon }]}
+            hrefFor={(id) => `${routes.places()}#sted-${id}`}
+            numbered={false}
+          />
+        )
+      }
       {
         location && (
           <p class="grid gap-1">

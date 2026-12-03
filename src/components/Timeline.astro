@@ -24,43 +24,141 @@ const eras = ERAS.map((era, i) => ({
 })).filter((era) => era.entries.length > 0);
 
 const rendered = new Map(await Promise.all(entries.map(async (e) => [e.id, (await render(e)).Content] as const)));
+const span = (list: CollectionEntry<"timeline">[]) => {
+  const [first, last] = [label(list[0]), label(list[list.length - 1])];
+  return first === last ? first : `${first} – ${last}`;
+};
 const label = (e: CollectionEntry<"timeline">) =>
   e.data.label ?? (e.data.yearEnd ? `${yearLabel(e.data.year, e.data.approx)}–${e.data.yearEnd}` : yearLabel(e.data.year, e.data.approx));
 ---
 
-<div class="grid gap-14">
-  {
-    eras.map((era) => (
-      <section aria-labelledby={era.id}>
-        <h2 id={era.id} class="section-head text-h3">{era.title}</h2>
-        <ol class="relative ml-2 border-l-2 border-rule">
-          {era.entries.map((entry) => {
-            const Content = rendered.get(entry.id)!;
-            return (
-              <li class="relative pb-9 pl-8 last:pb-0 sm:pl-10">
-                <span class="absolute top-1.5 -left-[7px] h-3 w-3 rounded-full border-2 border-paper bg-rust" aria-hidden="true" />
-                {/* The id sits on the heading: Pagefind turns headings with an id into
-                    search hits that link straight to the entry (#id). */}
-                <h3 id={entry.id} class="scroll-mt-24">
-                  <span class="block font-serif text-2xl leading-none font-medium tabular-nums text-rust">{label(entry)}</span>{" "}
-                  <span class="mt-2 block text-h3">{entry.data.title}</span>
-                </h3>
-                <div class="prose mt-2 text-base">
-                  <Content />
-                </div>
-                {(entry.data.place || entry.data.link) && (
-                  <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-small">
-                    {entry.data.place && placeNames.has(entry.data.place) && (
-                      <a class="more" href={routes.place(entry.data.place)}>{placeNames.get(entry.data.place)}</a>
-                    )}
-                    {entry.data.link && <a class="more" href={entry.data.link}>Les mer</a>}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-    ))
-  }
+<div class="grid gap-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16">
+  <nav aria-label="Epoker" class="hidden lg:block">
+    <ol class="sticky top-8 grid gap-4">
+      {
+        eras.map((era) => (
+          <li>
+            <a class="group block no-underline" href={`#${era.id}`}>
+              <span class="block font-serif text-lg leading-snug group-hover:text-rust">{era.title}</span>
+              <span class="meta">{span(era.entries)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+  <div class="grid min-w-0 gap-14">
+    {
+      eras.map((era) => (
+        <section aria-labelledby={era.id}>
+          <h2 id={era.id} class="section-head scroll-mt-8 text-h3">{era.title}</h2>
+          <ol class="tl">
+            {era.entries.map((entry) => {
+              const Content = rendered.get(entry.id)!;
+              return (
+                <li>
+                  <span class="tl-dot" aria-hidden="true" />
+                  {/* The id sits on the heading: Pagefind turns headings with an id into
+                      search hits that link straight to the entry (#id). */}
+                  <h3 id={entry.id} class="scroll-mt-24">
+                    <span class="tl-year font-serif text-2xl leading-none font-medium tabular-nums text-rust sm:text-3xl">{label(entry)}</span>{" "}
+                    <span class="mt-2 block text-h3 sm:mt-0">{entry.data.title}</span>
+                  </h3>
+                  <div class="prose mt-2 text-base">
+                    <Content />
+                  </div>
+                  {(entry.data.place || entry.data.link) && (
+                    <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-small">
+                      {entry.data.place && placeNames.has(entry.data.place) && (
+                        <a class="more" href={routes.place(entry.data.place)}>{placeNames.get(entry.data.place)}</a>
+                      )}
+                      {entry.data.link && <a class="more" href={entry.data.link}>Les mer</a>}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
 </div>
+
+<style>
+  /* A line with a dot per entry. From small tablets up, the years stand in
+     their own column to the left of the line. */
+  .tl {
+    margin-left: 0.5rem;
+    border-left: 2px solid var(--color-rule);
+  }
+
+  .tl > li {
+    position: relative;
+    padding: 0 0 2.25rem 2rem;
+  }
+
+  .tl > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .tl-dot {
+    position: absolute;
+    top: 0.4rem;
+    left: -7px;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--color-paper);
+    border-radius: 9999px;
+    background: var(--color-rust);
+  }
+
+  .tl-year {
+    display: block;
+  }
+
+  @media (width >= 40rem) {
+    .tl {
+      --year: 9rem;
+      --gap: 2.5rem;
+      margin-left: 0;
+      border-left: 0;
+    }
+
+    .tl > li {
+      display: grid;
+      grid-template-columns: var(--year) minmax(0, 1fr);
+      column-gap: var(--gap);
+      padding-left: 0;
+    }
+
+    .tl > li::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      left: calc(var(--year) + var(--gap) / 2 - 1px);
+      width: 2px;
+      background: var(--color-rule);
+    }
+
+    .tl-dot {
+      left: calc(var(--year) + var(--gap) / 2 - 0.375rem);
+      top: 0.55rem;
+    }
+
+    /* The year hangs in the left column, outside the flow, so a year that
+       wraps («ca. 1500 f.Kr.») doesn't push the text down. */
+    .tl-year {
+      position: absolute;
+      top: 0.15rem;
+      left: 0;
+      width: var(--year);
+      text-align: right;
+      text-wrap: balance;
+    }
+
+    .tl > li > :not(.tl-dot) {
+      grid-column: 2;
+    }
+  }
+</style>

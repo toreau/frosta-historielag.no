@@ -14,25 +14,24 @@ const { upcoming, past } = await getEvents();
     title="Hva skjer"
     lead="Arrangementer, kurs og foredrag i regi av historielaget."
     crumbs={crumbs({ label: "Aktuelt", href: routes.current() })}
-    width="narrow"
   />
-  <div class="wrap-narrow grid gap-14 pb-16">
+  <div class="wrap grid gap-16 pb-16">
     <section aria-labelledby="kommende">
       <SectionHead id="kommende" title="Kommende arrangementer" />
       {
         upcoming.length > 0 && (
-          <ul data-upcoming data-past-target="tidligere-liste" data-empty-target="ingen-kommende">
+          <ul data-upcoming data-past-target="tidligere-liste" data-empty-target="ingen-kommende" class="grid gap-x-10 md:grid-cols-2">
             {upcoming.map((event) => <EventItem event={event} />)}
           </ul>
         )
       }
-      <p id="ingen-kommende" hidden={upcoming.length > 0} class="text-ink-soft">
+      <p id="ingen-kommende" hidden={upcoming.length > 0} class="lead rounded-sm bg-paper-sunk p-6 text-ink sm:p-8">
         Ingen kommende arrangementer akkurat nå. Følg med her!
       </p>
     </section>
     <section aria-labelledby="tidligere" hidden={past.length === 0}>
       <SectionHead id="tidligere" title="Tidligere arrangementer" />
-      <ul id="tidligere-liste">
+      <ul id="tidligere-liste" class="grid gap-x-10 md:grid-cols-2">
         {past.map((event) => <EventItem event={event} />)}
       </ul>
     </section>
