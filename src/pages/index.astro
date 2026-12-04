@@ -10,7 +10,7 @@ import FrostaMap from "../components/FrostaMap.astro";
 import MembershipBand from "../components/MembershipBand.astro";
 import site from "../data/site.json";
 import { getEvents, getLanding, getNews, getPhotos, getPlaces, getPublished, getTimeline } from "../lib/content";
-import { emphasisHtml, firstSentence, formatDayMonth, osloToday, romanToInt, timelineLabel } from "../lib/format";
+import { emphasisHtml, firstSentence, osloToday, romanToInt, timelineLabel } from "../lib/format";
 import { photoDate, photoOfTheMonth } from "../lib/photos";
 import { routes } from "../lib/routes";
 
@@ -76,9 +76,10 @@ const volumeNumbers = volumes.flatMap((v) => {
   return numeral ? [romanToInt(numeral)] : [];
 });
 
-// Key figures, counted from the content so they never go stale.
-const stats = [
-  { value: String(site.founded), label: `Stiftet ${formatDayMonth(site.foundedDate)}`, href: routes.about() },
+// Key figures, counted from the content so they never go stale. Each is read as
+// one phrase, «13 bind av Frostaboka», never as a big number over a small label.
+// (The founding date is in the text beside them and in the hero.)
+const facts = [
   ...(volumeNumbers.length > 0
     ? [{ value: String(Math.max(...volumeNumbers)), label: "bind av Frostaboka", href: routes.productCategory("frostabokene") }]
     : []),
@@ -122,16 +123,19 @@ const stats = [
     </div>
   </section>
 
-  <div class="wrap grid gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12">
-    <div class="lead text-ink lg:col-span-5 [&_p+p]:mt-3"><Content /></div>
-    <ul class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:col-span-7 lg:grid-cols-2 xl:grid-cols-4">
+  <div class="wrap grid gap-8 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-12">
+    <div class="lead text-ink lg:col-span-6 [&_p+p]:mt-3"><Content /></div>
+    <ul class="grid gap-3 font-serif text-h3 lg:col-span-5 lg:col-start-8">
       {
-        stats.map((stat) => (
+        facts.map((fact) => (
           <li>
-            <a href={stat.href} class="group block no-underline">
-              <span class="stat-value">{stat.value}</span>{" "}
-              <span class="stat-label group-hover:text-rust">{stat.label}</span>
-            </a>
+            <a href={fact.href} class="link group underline-offset-4">
+              <span class="font-semibold lining-nums tabular-nums">{fact.value}</span> {fact.label}<span
+                aria-hidden="true"
+                data-pagefind-ignore
+                class="ml-2 inline-block text-rust transition-transform motion-safe:group-hover:translate-x-1">→</span
+              >
+            </a>{" "}
           </li>
         ))
       }
@@ -217,8 +221,8 @@ const stats = [
               <h2 id="fra-arkivet" class="text-h1">Fra arkivet</h2>
             </div>
             <p class="lead lg:col-span-5">
-              <span class="stat-value">ca. 28 000</span>
-              bilder er skannet av historielaget. Hver måned løfter vi fram ett av dem.
+              <b class="font-semibold text-ink lining-nums">Ca.&nbsp;28&nbsp;000 bilder</b> er skannet av historielaget.
+              Hver måned løfter vi fram ett av dem.
             </p>
           </div>
           <ul class="mosaic">
