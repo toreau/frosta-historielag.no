@@ -53,8 +53,6 @@
   --text-h2--line-height: 1.08;
   --text-h1: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
   --text-h1--line-height: 1.02;
-  --text-stat: clamp(2.6rem, 1.9rem + 2.6vw, 3.75rem);
-  --text-stat--line-height: 1;
   --text-display: clamp(3rem, 1.25rem + 5.8vw, 6.75rem);
   --text-display--line-height: 0.96;
 
@@ -597,27 +595,6 @@
     .tile:hover {
       transform: translateY(-3px);
     }
-  }
-
-  /* ---------- Big figures ---------- */
-
-  .stat-value {
-    display: block;
-    font-family: var(--font-serif);
-    font-size: var(--text-stat);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: lining-nums tabular-nums;
-    color: var(--color-rust);
-  }
-
-  .stat-label {
-    display: block;
-    margin-top: 0.5rem;
-    font-size: var(--text-small);
-    font-weight: 600;
-    line-height: 1.3;
   }
 
   /* ---------- Bookshelf: covers standing on a wooden board ---------- */

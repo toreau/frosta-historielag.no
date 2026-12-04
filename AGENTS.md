@@ -88,7 +88,7 @@ Tailwind v4, CSS-first. `@theme` resets the default palette to semantic tokens d
 `.kicker`, `.meta`, `.lead`, `.display`, `.prose` (editorial article text; `.prose-compact` for feature boxes),
 `.print` (photo on a paper mat), `.edge-photo` (photo filling a `.bleed` half), `.card` (whole card clickable via its
 heading link), `.btn-primary`, `.btn-ghost`, `.link`, `.more`, `.tile` (front-page entrance: `.tile-media` +
-`.tile-body`; `.fan` for covers), `.stat-value`/`.stat-label` (big figures), `.shelf` (book covers on a board),
+`.tile-body`; `.fan` for covers), `.shelf` (book covers on a board),
 `.cover-panel` (covers and product pictures centred in same-size 4:3 panels; `CategoryCover`), `.mosaic` (contact
 sheet of photos with `.overlay-caption`), `.offer` (orderable offer). The logo is a traced SVG used as a CSS mask
 (`.logo-mark`), so it takes the text colour; the footer (a forest band) shows it large.
@@ -103,6 +103,10 @@ enlarges a picture, and share images under 600 px fall back to `og-default.png`.
 **Titles never split a word.** `PageHeader` gives a title whose widest word would not fit at full size a `.fit-NN`
 class (`src/lib/title-fit.ts`, measured Newsreader widths): its font is capped by the width of its column (an
 `@container`). Headings only break words as a last resort below 40rem, and nothing hyphenates automatically.
+
+**Figures are read as phrases.** A key figure sits in its words, «13 bind av Frostaboka», in the same colour and
+size (the number may be semibold): no big coloured number over a small label, which reads as a shout with no
+context. The front page's facts are links into the content they count.
 
 **No decorative rules.** Separate with space, size and colour (bands, `bg-paper-sunk` panels), not lines over headings,
 cards or list items; thin rules are kept only between table rows, under the site header, in the mobile menu and on the
